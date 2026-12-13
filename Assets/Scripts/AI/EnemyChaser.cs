@@ -98,6 +98,7 @@ namespace ShadowProtocol.AI
 
             if (target == null)
             {
+                rangedShotPending = false;
                 CombatState = EnemyCombatState.Patrol;
                 Patrol();
                 return;
@@ -107,6 +108,7 @@ namespace ShadowProtocol.AI
             toTarget.y = 0f;
             float distance = toTarget.magnitude;
             bool visible = distance <= detectionRange && HasLineOfSight();
+            if (!visible) rangedShotPending = false;
 
             if (visible)
             {
@@ -151,7 +153,7 @@ namespace ShadowProtocol.AI
             {
                 if (Vector3.Distance(transform.position, tacticalDestination) > coverArrivalDistance)
                 {
-                    MoveToward(tacticalDestination, moveSpeed * (isWounded ? 0.68f : 1f));
+                    MoveToward(tacticalDestination, moveSpeed);
                 }
                 else
                 {
