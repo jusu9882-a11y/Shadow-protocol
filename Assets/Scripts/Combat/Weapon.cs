@@ -19,6 +19,7 @@ namespace ShadowProtocol.Combat
         private int ammunition;
 
         public event Action<bool> ShotResolved;
+        public event Action<Vector3, Vector3> Fired;
 
         public bool IsAiming { get; private set; }
         public bool IsReloading { get; private set; }
@@ -75,6 +76,7 @@ namespace ShadowProtocol.Combat
             }
 
             if (feedback != null) feedback.PlayShot(ray.origin, end, didHit);
+            Fired?.Invoke(ray.origin, end);
             ShotResolved?.Invoke(hitTarget);
             if (ammunition == 0) Reload();
         }
