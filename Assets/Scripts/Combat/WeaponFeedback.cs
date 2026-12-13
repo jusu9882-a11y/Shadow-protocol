@@ -13,12 +13,22 @@ namespace ShadowProtocol.Combat
         private AudioSource audioSource;
         private AudioClip shotClip;
         private Coroutine tracerRoutine;
+        private Light muzzleFlash;
+        private Coroutine muzzleRoutine;
 
         private void Awake()
         {
             audioSource = GetComponent<AudioSource>();
             audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 0f;
+            audioSource.spatialBlend = 0.15f;
+            GameObject flashObject = new GameObject("Weapon Muzzle Flash");
+            flashObject.transform.SetParent(transform, false);
+            flashObject.transform.localPosition = new Vector3(0.38f, 1.15f, 0.58f);
+            muzzleFlash = flashObject.AddComponent<Light>();
+            muzzleFlash.type = LightType.Point;
+            muzzleFlash.color = new Color(1f, 0.62f, 0.25f);
+            muzzleFlash.range = 4f;
+            muzzleFlash.intensity = 0f;
             shotClip = CreateShotClip();
             GameObject lineObject = new GameObject("Weapon Tracer");
             lineObject.transform.SetParent(transform, false);
@@ -36,6 +46,8 @@ namespace ShadowProtocol.Combat
         {
             audioSource.pitch = Random.Range(0.94f, 1.06f);
             audioSource.PlayOneShot(shotClip, 0.55f);
+            if (muzzleRoutine != null) StopCoroutine(muzzleRoutine);
+            muzzleRoutine = StartCoroutine(FlashMuzzle());
             tracer.SetPosition(0, start);
             tracer.SetPosition(1, end);
             tracer.enabled = true;
@@ -55,6 +67,14 @@ namespace ShadowProtocol.Combat
                 renderer.material.color = new Color(1f, 0.55f, 0.15f);
                 Destroy(spark, impactLifetime);
             }
+        }
+
+        private IEnumerator FlashMuzzle()
+        {
+            muzzleFlash.intensity = 3.5f;
+            yield return new WaitForSeconds(0.045f);
+            muzzleFlash.intensity = 0f;
+            muzzleRoutine = null;
         }
 
         private IEnumerator HideTracer()
