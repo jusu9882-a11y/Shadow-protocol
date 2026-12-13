@@ -43,6 +43,7 @@ namespace ShadowProtocol.Editor
             player.AddComponent<TouchControls>();
             player.AddComponent<ShadowProtocol.MobilePerformanceSettings>();
             MissionObjective mission = player.AddComponent<MissionObjective>();
+            player.AddComponent<ShadowProtocol.PlayerDeathHandler>();
 
             GameObject cameraObject = new GameObject("Third Person Camera");
             cameraObject.tag = "MainCamera";
@@ -67,6 +68,11 @@ namespace ShadowProtocol.Editor
             Health enemyHealth = enemy.AddComponent<Health>();
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
             ai.SetTarget(player.transform);
+            GameObject patrolA = new GameObject("Scout Patrol Point A");
+            patrolA.transform.position = new Vector3(3f, 1f, 12f);
+            GameObject patrolB = new GameObject("Scout Patrol Point B");
+            patrolB.transform.position = new Vector3(-4f, 1f, 17f);
+            ai.SetPatrolPoints(new[] { patrolA.transform, patrolB.transform });
             enemy.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.35f, 0.12f, 0.1f));
             mission.RegisterEnemies(new[] { enemyHealth });
 
