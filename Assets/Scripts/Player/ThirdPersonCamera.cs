@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using ShadowProtocol.Combat;
 
 namespace ShadowProtocol.Player
 {
@@ -7,6 +8,10 @@ namespace ShadowProtocol.Player
     {
         [SerializeField] private Transform target;
         [SerializeField] private Vector3 offset = new Vector3(0f, 2.2f, -4.5f);
+        [SerializeField] private Vector3 aimingOffset = new Vector3(0.62f, 1.75f, -2.8f);
+        [SerializeField, Min(1f)] private float normalFieldOfView = 60f;
+        [SerializeField, Min(1f)] private float aimingFieldOfView = 48f;
+        [SerializeField, Min(0f)] private float aimTransitionSharpness = 10f;
         [SerializeField, Min(0f)] private float followSharpness = 12f;
         [SerializeField, Min(0f)] private float lookHeight = 1.4f;
         [SerializeField, Min(0f)] private float touchLookSensitivity = 0.12f;
@@ -16,6 +21,7 @@ namespace ShadowProtocol.Player
         private float yaw;
         private float pitch = 12f;
         private bool initialized;
+        private Camera attachedCamera;
 
         private void Start()
         {
