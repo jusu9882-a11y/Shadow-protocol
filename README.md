@@ -27,7 +27,7 @@ This is a functional greybox foundation, not final art or a complete mission.
 
 - Desktop editor: WASD / arrow keys to move, left mouse button to fire, R to reload.
 - Android: on-screen directional buttons, FIRE and RELOAD.
-- The enemy pursues the player and attacks at close range.
+- The Dominion Force scout follows a patrol route, detects the player within its awareness range, fires ranged attacks when it has line of sight, and uses a stronger close-range attack. If Francis is eliminated, a defeat screen pauses the mission and offers a restart.
 - Eliminate the scout before entering the extraction zone.
 
 ## Android build target
