@@ -53,6 +53,7 @@ namespace ShadowProtocol.AI
         private float nextSquadBroadcast;
         private float suppressedUntil;
         private bool isWounded;
+        private float coverHoldUntil;
 
 
         public EnemyCombatState CombatState { get; private set; } = EnemyCombatState.Patrol;
@@ -113,7 +114,7 @@ namespace ShadowProtocol.AI
                 if (CombatState == EnemyCombatState.Patrol)
                     CombatState = EnemyCombatState.Alert;
             }
-            else if (Time.time - lastSeenTime > alertMemoryDuration)
+            else if (Time.time - lastSeenTime > alertMemoryDuration && CombatState != EnemyCombatState.TakingCover)
             {
                 CombatState = EnemyCombatState.Patrol;
                 hasTacticalDestination = false;
@@ -121,10 +122,35 @@ namespace ShadowProtocol.AI
                 return;
             }
 
-            if (Time.time - lastSeenTime > 0.15f && !visible)
+            if (Time.time - lastSeenTime > 0.15f && !visible && CombatState != EnemyCombatState.TakingCover)
             {
                 CombatState = EnemyCombatState.Alert;
                 MoveToward(lastKnownTargetPosition, moveSpeed * 0.85f);
+                return;
+            }
+
+            if (CombatState == EnemyCombatState.TakingCover && hasTacticalDestination)
+            {
+                if (Vector3.Distance(transform.position, tacticalDestination) > coverArrivalDistance)
+                {
+                    MoveToward(tacticalDestination, moveSpeed * (isWounded ? 0.68f : 1f));
+                }
+                else
+                {
+                    Face(toTarget.sqrMagnitude > 0.01f ? toTarget.normalized : transform.forward);
+                    if (visible)
+                    {
+                        IsAiming = true;
+                        TryAttack(rangedDamage, true);
+                    }
+
+                    if (Time.time >= coverHoldUntil)
+                    {
+                        flankSide *= -1;
+                        ChooseFlankPosition();
+                        CombatState = EnemyCombatState.Flanking;
+                    }
+                }
                 return;
             }
 
@@ -142,27 +168,16 @@ namespace ShadowProtocol.AI
                 {
                     nextTacticalDecision = Time.time + tacticalDecisionInterval;
                     if (UnityEngine.Random.Range(0, 3) == 0 && TryChooseCover())
+                    {
+                        coverHoldUntil = Time.time + 2.5f;
                         CombatState = EnemyCombatState.TakingCover;
+                    }
                     else
                     {
                         flankSide *= -1;
                         ChooseFlankPosition();
                         CombatState = EnemyCombatState.Flanking;
                     }
-                }
-
-                if (CombatState == EnemyCombatState.TakingCover && hasTacticalDestination)
-                {
-                    if (Vector3.Distance(transform.position, tacticalDestination) > coverArrivalDistance)
-                        MoveToward(tacticalDestination, moveSpeed);
-                    else
-                    {
-                        Face(toTarget.normalized);
-                        IsAiming = true;
-                        CombatState = EnemyCombatState.Attacking;
-                        TryAttack(rangedDamage, true);
-                    }
-                    return;
                 }
 
                 if (CombatState == EnemyCombatState.Flanking && hasTacticalDestination)
