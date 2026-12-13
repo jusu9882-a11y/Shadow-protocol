@@ -19,7 +19,7 @@ namespace ShadowProtocol.Player
 
         private CharacterController controller;
         private Transform torso, head, leftArm, rightArm, leftLeg, rightLeg;
-        private Transform rifle, magazine, rifleMuzzle;
+        private Transform rifle, magazine, rifleMuzzle, sidearm;
         private Light muzzleLight;
         private Renderer muzzleFlashRenderer;
         private Weapon weapon;
@@ -36,7 +36,11 @@ namespace ShadowProtocol.Player
             controller = GetComponent<CharacterController>();
             weapon = GetComponent<Weapon>();
             motor = GetComponent<PlayerMotor>();
-            if (weapon != null) weapon.Fired += OnWeaponFired;
+            if (weapon != null)
+            {
+                weapon.Fired += OnWeaponFired;
+                weapon.WeaponChanged += OnWeaponChanged;
+            }
             Renderer rootRenderer = GetComponent<Renderer>();
             if (rootRenderer != null) rootRenderer.enabled = false;
             BuildRig();
@@ -45,7 +49,11 @@ namespace ShadowProtocol.Player
 
         private void OnDestroy()
         {
-            if (weapon != null) weapon.Fired -= OnWeaponFired;
+            if (weapon != null)
+            {
+                weapon.Fired -= OnWeaponFired;
+                weapon.WeaponChanged -= OnWeaponChanged;
+            }
         }
 
         private void Update()
@@ -163,6 +171,17 @@ namespace ShadowProtocol.Player
             magazine = Part("Rifle Magazine", PrimitiveType.Cube, new Vector3(0f, -0.12f, -0.04f),
                 new Vector3(0.12f, 0.25f, 0.16f), gearColor, rifle);
 
+            sidearm = Part("Francis - Sidearm", PrimitiveType.Cube,
+                new Vector3(0.28f, -0.02f, 0.34f), new Vector3(0.11f, 0.16f, 0.32f),
+                new Color(0.035f, 0.04f, 0.04f), torso);
+            Part("Sidearm Slide", PrimitiveType.Cube, new Vector3(0f, 0.085f, 0.035f),
+                new Vector3(0.105f, 0.065f, 0.23f), new Color(0.12f, 0.13f, 0.13f), sidearm);
+            Part("Sidearm Magazine", PrimitiveType.Cube, new Vector3(0f, -0.12f, -0.035f),
+                new Vector3(0.075f, 0.12f, 0.09f), gearColor, sidearm);
+            Part("Sidearm Grip", PrimitiveType.Cube, new Vector3(0f, -0.09f, -0.055f),
+                new Vector3(0.09f, 0.13f, 0.11f), gearColor, sidearm);
+            sidearm.gameObject.SetActive(false);
+
             rifleMuzzle = new GameObject("Carbine Muzzle").transform;
             rifleMuzzle.SetParent(rifle, false);
             rifleMuzzle.localPosition = new Vector3(0f, 0f, 0.51f);
@@ -178,6 +197,15 @@ namespace ShadowProtocol.Player
                 new Vector3(0.12f, 0.12f, 0.28f), new Color(1f, 0.55f, 0.12f), rifleMuzzle);
             muzzleFlashRenderer = flashMesh.GetComponent<Renderer>();
             muzzleFlashRenderer.enabled = false;
+        }
+
+        private void OnWeaponChanged(string weaponName, int ammo, int capacity)
+        {
+            bool usingSidearm = weaponName == "SIDEARM";
+            if (rifle != null) rifle.gameObject.SetActive(!usingSidearm);
+            if (sidearm != null) sidearm.gameObject.SetActive(usingSidearm);
+            if (muzzleLight != null) muzzleLight.intensity = 0f;
+            if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = false;
         }
 
         private void OnWeaponFired(Vector3 origin, Vector3 end)
