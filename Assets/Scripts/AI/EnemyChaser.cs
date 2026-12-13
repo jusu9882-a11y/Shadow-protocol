@@ -4,6 +4,8 @@ using ShadowProtocol.Combat;
 
 namespace ShadowProtocol.AI
 {
+    public enum EnemyCombatState { Patrol, Alert, Pursuit, TakingCover, Flanking, Attacking }
+
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(Health))]
     public sealed class EnemyChaser : MonoBehaviour
@@ -27,6 +29,10 @@ namespace ShadowProtocol.AI
         [SerializeField, Min(1)] private int rangedDamage = 8;
         [SerializeField, Min(1)] private int meleeDamage = 14;
         [SerializeField] private LayerMask lineOfSightMask = Physics.DefaultRaycastLayers;
+        [SerializeField, Min(0.5f)] private float alertMemoryDuration = 5f;
+        [SerializeField, Min(0.5f)] private float tacticalDecisionInterval = 3f;
+        [SerializeField, Min(0.5f)] private float coverSearchRadius = 5f;
+        [SerializeField, Min(0.1f)] private float coverArrivalDistance = 0.8f;
 
         private CharacterController controller;
         private Health health;
@@ -34,6 +40,14 @@ namespace ShadowProtocol.AI
         private float verticalVelocity;
         private int patrolIndex;
         private float attackAnimationUntil;
+        private float lastSeenTime = -100f;
+        private float nextTacticalDecision;
+        private Vector3 lastKnownTargetPosition;
+        private Vector3 tacticalDestination;
+        private bool hasTacticalDestination;
+        private int flankSide = 1;
+
+        public EnemyCombatState CombatState { get; private set; } = EnemyCombatState.Patrol;
 
         public bool IsMoving { get; private set; }
         public bool IsAiming { get; private set; }
@@ -61,6 +75,7 @@ namespace ShadowProtocol.AI
 
             if (target == null)
             {
+                CombatState = EnemyCombatState.Patrol;
                 Patrol();
                 return;
             }
@@ -68,33 +83,145 @@ namespace ShadowProtocol.AI
             Vector3 toTarget = target.position - transform.position;
             toTarget.y = 0f;
             float distance = toTarget.magnitude;
+            bool visible = distance <= detectionRange && HasLineOfSight();
 
-            if (distance > detectionRange)
+            if (visible)
             {
+                lastSeenTime = Time.time;
+                lastKnownTargetPosition = target.position;
+                hasTacticalDestination = false;
+                if (CombatState == EnemyCombatState.Patrol)
+                    CombatState = EnemyCombatState.Alert;
+            }
+            else if (Time.time - lastSeenTime > alertMemoryDuration)
+            {
+                CombatState = EnemyCombatState.Patrol;
+                hasTacticalDestination = false;
                 Patrol();
                 return;
             }
 
-            if (distance > 0.05f)
-                Face(toTarget.normalized);
+            if (Time.time - lastSeenTime > 0.15f && !visible)
+            {
+                CombatState = EnemyCombatState.Alert;
+                MoveToward(lastKnownTargetPosition, moveSpeed * 0.85f);
+                return;
+            }
 
+            if (distance > 0.05f) Face(toTarget.normalized);
             if (distance <= meleeAttackRange)
             {
+                CombatState = EnemyCombatState.Attacking;
                 TryAttack(meleeDamage, false);
                 return;
             }
 
-            if (distance <= rangedAttackRange)
+            if (distance <= rangedAttackRange && visible)
             {
-                if (HasLineOfSight())
+                if (Time.time >= nextTacticalDecision)
                 {
-                    IsAiming = true;
-                    TryAttack(rangedDamage, true);
+                    nextTacticalDecision = Time.time + tacticalDecisionInterval;
+                    if (UnityEngine.Random.Range(0, 3) == 0 && TryChooseCover())
+                        CombatState = EnemyCombatState.TakingCover;
+                    else
+                    {
+                        flankSide *= -1;
+                        ChooseFlankPosition();
+                        CombatState = EnemyCombatState.Flanking;
+                    }
                 }
+
+                if (CombatState == EnemyCombatState.TakingCover && hasTacticalDestination)
+                {
+                    if (Vector3.Distance(transform.position, tacticalDestination) > coverArrivalDistance)
+                        MoveToward(tacticalDestination, moveSpeed);
+                    else
+                    {
+                        Face(toTarget.normalized);
+                        IsAiming = true;
+                        CombatState = EnemyCombatState.Attacking;
+                        TryAttack(rangedDamage, true);
+                    }
+                    return;
+                }
+
+                if (CombatState == EnemyCombatState.Flanking && hasTacticalDestination)
+                {
+                    if (Vector3.Distance(transform.position, tacticalDestination) > coverArrivalDistance)
+                        MoveToward(tacticalDestination, moveSpeed * 1.1f);
+                    else
+                    {
+                        hasTacticalDestination = false;
+                        CombatState = EnemyCombatState.Attacking;
+                    }
+                    return;
+                }
+
+                CombatState = EnemyCombatState.Attacking;
+                IsAiming = true;
+                TryAttack(rangedDamage, true);
                 return;
             }
 
-            Move(toTarget.normalized, moveSpeed);
+            CombatState = EnemyCombatState.Pursuit;
+            MoveToward(visible ? target.position : lastKnownTargetPosition, moveSpeed);
+        }
+
+        private void MoveToward(Vector3 destination, float speed)
+        {
+            Vector3 offset = destination - transform.position;
+            offset.y = 0f;
+            if (offset.sqrMagnitude <= 0.04f) return;
+            Vector3 direction = offset.normalized;
+            Face(direction);
+            Move(direction, speed);
+        }
+
+        private bool TryChooseCover()
+        {
+            Vector3 targetPoint = target.position + Vector3.up;
+            Vector3 best = Vector3.zero;
+            float bestDistance = float.MaxValue;
+            bool found = false;
+
+            for (int i = 0; i < 16; i++)
+            {
+                float angle = i * Mathf.PI * 2f / 16f;
+                Vector3 candidate = transform.position + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * coverSearchRadius;
+                candidate.y = transform.position.y;
+                if (Physics.CheckSphere(candidate + Vector3.up * 0.8f, 0.35f, lineOfSightMask, QueryTriggerInteraction.Ignore))
+                    continue;
+
+                Vector3 origin = candidate + Vector3.up * 1.2f;
+                Vector3 ray = targetPoint - origin;
+                if (Physics.Raycast(origin, ray.normalized, ray.magnitude, lineOfSightMask, QueryTriggerInteraction.Ignore))
+                {
+                    float distance = (candidate - transform.position).sqrMagnitude;
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        best = candidate;
+                        found = true;
+                    }
+                }
+            }
+
+            if (!found) return false;
+            tacticalDestination = best;
+            hasTacticalDestination = true;
+            return true;
+        }
+
+        private void ChooseFlankPosition()
+        {
+            Vector3 towardTarget = target.position - transform.position;
+            towardTarget.y = 0f;
+            if (towardTarget.sqrMagnitude < 0.01f) return;
+            towardTarget.Normalize();
+            Vector3 side = Vector3.Cross(Vector3.up, towardTarget) * flankSide;
+            tacticalDestination = target.position - towardTarget * 2.5f + side * 3.5f;
+            tacticalDestination.y = transform.position.y;
+            hasTacticalDestination = true;
         }
 
         private void Patrol()
