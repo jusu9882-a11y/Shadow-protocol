@@ -39,6 +39,8 @@ namespace ShadowProtocol.Player
                 () => TouchCombatInput.SetFire(true), () => TouchCombatInput.SetFire(false));
             CreateButton(canvas.transform, "RELOAD", new Vector2(0.88f, 0.09f),
                 TouchCombatInput.RequestReload, null);
+            CreateButton(canvas.transform, "SWITCH", new Vector2(0.70f, 0.37f),
+                TouchCombatInput.RequestWeaponSwitch, null);
             CreateButton(canvas.transform, "CROUCH", new Vector2(0.70f, 0.09f),
                 () => CrouchHeld = true, () => CrouchHeld = false);
             CreateButton(canvas.transform, "COVER", new Vector2(0.70f, 0.22f),
