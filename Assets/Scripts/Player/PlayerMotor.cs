@@ -15,6 +15,10 @@ namespace ShadowProtocol.Player
         [SerializeField, Min(0.5f)] private float crouchHeight = 1.15f;
         [SerializeField, Min(0.1f)] private float stanceTransitionSpeed = 7f;
         [SerializeField, Min(0f)] private float standClearance = 0.08f;
+        [SerializeField, Min(0.2f)] private float coverProbeDistance = 1.15f;
+        [SerializeField, Min(0.1f)] private float coverStopDistance = 0.48f;
+        [SerializeField, Min(0f)] private float coverStrafeSpeed = 2.1f;
+        [SerializeField, Min(1f)] private float coverRotationSpeed = 900f;
 
         private CharacterController controller;
         private float verticalVelocity;
@@ -24,6 +28,10 @@ namespace ShadowProtocol.Player
         private readonly Collider[] standCheckResults = new Collider[12];
         public bool IsCrouching { get; private set; }
         public float StanceBlend => Mathf.InverseLerp(standingHeight, crouchHeight, currentHeight);
+        public bool IsInCover { get; private set; }
+        public Vector3 CoverNormal { get; private set; }
+        public float CoverSideInput { get; private set; }
+        private bool wasCoverPressed;
 
         private void Awake()
         {
@@ -50,7 +58,26 @@ namespace ShadowProtocol.Player
 
             Vector3 move = right * input.x + forward * input.y;
             bool aiming = Input.GetMouseButton(1) || TouchCombatInput.AimHeld;
-            bool crouchRequested = Input.GetKey(KeyCode.C) || TouchControls.CrouchHeld;
+            bool coverPressed = Input.GetKey(KeyCode.Q) || TouchControls.CoverPressed;
+            if (coverPressed && !wasCoverPressed)
+            {
+                if (IsInCover) ExitCover();
+                else TryEnterCover();
+            }
+            wasCoverPressed = coverPressed;
+            if (IsInCover && !IsCoverStillValid()) ExitCover();
+            if (IsInCover)
+            {
+                Vector3 coverRight = Vector3.Cross(Vector3.up, CoverNormal).normalized;
+                CoverSideInput = Vector3.Dot(move, coverRight);
+                move = coverRight * CoverSideInput;
+                Vector3 face = -CoverNormal;
+                Quaternion coverRotation = Quaternion.LookRotation(face, Vector3.up);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, coverRotation,
+                    coverRotationSpeed * Time.deltaTime);
+            }
+            else CoverSideInput = 0f;
+            bool crouchRequested = Input.GetKey(KeyCode.C) || TouchControls.CrouchHeld || IsInCover;
             IsCrouching = crouchRequested || (IsCrouching && !CanStand());
             float targetHeight = IsCrouching ? Mathf.Min(crouchHeight, standingHeight) : standingHeight;
             currentHeight = Mathf.MoveTowards(currentHeight, targetHeight, stanceTransitionSpeed * Time.deltaTime);
@@ -64,12 +91,46 @@ namespace ShadowProtocol.Player
             }
 
             bool sprinting = !IsCrouching && !aiming && Input.GetKey(KeyCode.LeftShift) && input.y > 0.1f;
-            float speed = IsCrouching ? crouchSpeed : sprinting ? sprintSpeed : moveSpeed;
+            float speed = IsInCover ? coverStrafeSpeed : IsCrouching ? crouchSpeed : sprinting ? sprintSpeed : moveSpeed;
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * Time.deltaTime;
             Vector3 velocity = move * speed;
             velocity.y = verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+        }
+
+        public bool TryEnterCover()
+        {
+            Vector3 origin = transform.position + Vector3.up * Mathf.Max(0.65f, controller.height * 0.62f);
+            Vector3 direction = cameraTransform != null
+                ? Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized
+                : transform.forward;
+            if (direction.sqrMagnitude < 0.01f) direction = transform.forward;
+            if (!Physics.Raycast(origin, direction, out RaycastHit hit, coverProbeDistance,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return false;
+            if (hit.collider == controller || hit.collider.transform.IsChildOf(transform)) return false;
+            if (Mathf.Abs(Vector3.Dot(hit.normal, Vector3.up)) > 0.35f) return false;
+            CoverNormal = hit.normal.normalized;
+            IsInCover = true;
+            Vector3 desired = hit.point + CoverNormal * coverStopDistance;
+            Vector3 offset = desired - transform.position;
+            offset.y = 0f;
+            controller.Move(offset);
+            return true;
+        }
+
+        public void ExitCover()
+        {
+            IsInCover = false;
+            CoverSideInput = 0f;
+        }
+
+        private bool IsCoverStillValid()
+        {
+            Vector3 origin = transform.position + Vector3.up * Mathf.Max(0.65f, currentHeight * 0.62f);
+            return Physics.Raycast(origin, -CoverNormal, out RaycastHit hit,
+                coverStopDistance + 0.45f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                && hit.collider != controller && !hit.collider.transform.IsChildOf(transform);
         }
 
         private bool CanStand()
