@@ -19,7 +19,7 @@ A third-person, Android-first tactical action game.
 5. Open `Assets/Scenes/BrokenArrow_Prototype.unity` if it is not already open.
 6. Press Play to test the greybox prototype.
 
-The scene builder creates a test ground, cover, player, follow camera, enemy, combat components, extraction zone and touch HUD. The first mission objective is to eliminate the Dominion Force scout and then reach the green extraction zone. A mission HUD displays objective progress, health and ammunition.
+The scene builder creates a test ground, concrete cover, player, follow camera, enemy, combat components, extraction zone and touch HUD. Player shots have a short tracer, generated prototype gunshot audio and a visible impact marker; the scout briefly flashes when damaged. The first mission objective is to eliminate the Dominion Force scout and then reach the green extraction zone. A mission HUD displays objective progress, health and ammunition.
 
 This is a functional greybox foundation, not final art or a complete mission.
 
@@ -28,7 +28,7 @@ This is a functional greybox foundation, not final art or a complete mission.
 - Desktop editor: WASD / arrow keys to move, left mouse button to fire, R to reload.
 - Android: on-screen directional buttons, FIRE and RELOAD.
 - The Dominion Force scout follows a patrol route, detects the player within its awareness range, fires ranged attacks when it has line of sight, and uses a stronger close-range attack. If Francis is eliminated, a defeat screen pauses the mission and offers a restart.
-- Eliminate the scout before entering the extraction zone.
+- Eliminate the scout before entering the extraction zone. The prototype weapon uses a hitscan ray; tracer and impact visuals are feedback, not simulated ballistic projectiles.
 
 ## Android build target
 
@@ -48,4 +48,4 @@ Three story endings are planned. Mission content will be implemented incremental
 
 ## Current verification status
 
-Repository files are committed, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. Do not treat the prototype as release-ready.
+Repository files are committed. The weapon tracer/audio/impact and enemy damage flash are implemented in code, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. The generated shot sound is a temporary procedural effect, not final recorded audio. Do not treat the prototype as release-ready.
