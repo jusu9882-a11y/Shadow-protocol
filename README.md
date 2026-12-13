@@ -26,7 +26,7 @@ This is a functional greybox foundation, not final art or a complete mission. Th
 ## Prototype controls
 
 - Desktop editor: WASD / arrow keys to move, left mouse button to fire, R to reload.
-- Android: on-screen directional buttons, FIRE and RELOAD.
+- Android: on-screen directional buttons, hold SPRINT while moving forward, AIM, FIRE, RELOAD, SWITCH, CROUCH and COVER. Drag on the right half of the screen to rotate the third-person camera.
 - The Dominion Force scout uses a lightweight procedural visual rig with walk cycles, aiming posture, firing recoil and a death pose. It follows a patrol route, detects the player within its awareness range, checks line of sight while ignoring its own colliders, fires ranged attacks and uses a stronger close-range attack. This is procedural prototype animation, not a retargeted motion-capture or imported humanoid animation system. If Francis is eliminated, a defeat screen pauses the mission and offers a restart.
 - Eliminate the scout before entering the extraction zone. The prototype weapon uses a hitscan ray; tracer and impact visuals are feedback, not simulated ballistic projectiles.
 
