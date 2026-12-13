@@ -75,8 +75,10 @@ namespace ShadowProtocol.Editor
             extraction.transform.position = new Vector3(0f, 0.15f, 25f);
             extraction.transform.localScale = new Vector3(3f, 0.15f, 3f);
             extraction.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.12f, 0.48f, 0.3f));
-            Collider extractionCollider = extraction.GetComponent<Collider>();
+            Object.DestroyImmediate(extraction.GetComponent<Collider>());
+            BoxCollider extractionCollider = extraction.AddComponent<BoxCollider>();
             extractionCollider.isTrigger = true;
+            extractionCollider.size = new Vector3(1f, 4f, 1f);
             ExtractionZone zone = extraction.AddComponent<ExtractionZone>();
             zone.SetMission(mission);
 
