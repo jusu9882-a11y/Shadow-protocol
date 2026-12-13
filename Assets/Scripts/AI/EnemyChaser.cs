@@ -34,6 +34,8 @@ namespace ShadowProtocol.AI
         private int patrolIndex;
         public bool IsMoving { get; private set; }
         public bool IsAiming { get; private set; }
+        public bool IsAttacking { get; private set; }
+        private float attackAnimationUntil;
 
         private void Awake()
         {
@@ -51,6 +53,7 @@ namespace ShadowProtocol.AI
         {
             IsMoving = false;
             IsAiming = false;
+            IsAttacking = Time.time < attackAnimationUntil;
             if (health.IsDead) return;
 
             if (target == null)
@@ -152,6 +155,8 @@ namespace ShadowProtocol.AI
         {
             if (Time.time < nextAttack || target == null) return;
             nextAttack = Time.time + attackInterval;
+            attackAnimationUntil = Time.time + 0.24f;
+            IsAttacking = true;
 
             Health targetHealth = target.GetComponentInParent<Health>();
             if (targetHealth != null)
