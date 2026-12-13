@@ -60,6 +60,7 @@ namespace ShadowProtocol.Player
             bool reloading = weapon != null && weapon.IsReloading;
             bool aiming = weapon != null && weapon.IsAiming;
             float crouchBlend = motor != null ? motor.StanceBlend : 0f;
+            float coverLean = motor != null && motor.IsInCover ? motor.CoverSideInput : 0f;
 
             float cycleMultiplier = sprinting ? sprintCycleMultiplier : 1f;
             float gait = Mathf.Clamp01(speed / Mathf.Max(0.1f, sprintThreshold));
@@ -102,7 +103,7 @@ namespace ShadowProtocol.Player
             torso.localPosition = new Vector3(0f, gaitBob - recoil * 0.12f - crouchBlend * 0.16f, 0f);
             Quaternion torsoTarget = Quaternion.Euler(
                 Mathf.Lerp(forwardLean + crouchBlend * 12f, 3f, aimBlend), 0f,
-                lateralLean * (1f - aimBlend * 0.35f));
+                lateralLean * (1f - aimBlend * 0.35f) - coverLean * 5f);
             torso.localRotation = Quaternion.Slerp(torso.localRotation, torsoTarget, blend);
             head.localRotation = Quaternion.Slerp(head.localRotation,
                 Quaternion.Euler(-aimBlend * 3f, 0f, -lateralLean * 0.25f), blend);
