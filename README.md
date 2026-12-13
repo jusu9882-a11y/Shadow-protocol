@@ -49,3 +49,29 @@ Three story endings are planned. Mission content will be implemented incremental
 ## Current verification status
 
 Repository files are committed. The weapon tracer/audio/muzzle flash/impact, enemy damage flash, procedural scout animation and player visual rig are implemented in code, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. The generated shot sound is a temporary procedural effect, not final recorded audio. Do not treat the prototype as release-ready.
+
+## Automated Android build on GitHub
+
+The repository includes a GitHub Actions workflow at `.github/workflows/android-build.yml`.
+It generates the Broken Arrow prototype scene in Unity batch mode and builds an ARM64
+IL2CPP Android APK. The workflow runs on pushes affecting game source/project files or
+can be started manually from the Actions tab.
+
+### One-time Unity license setup
+
+GitHub-hosted runners need a valid Unity license. Add the license file contents as a
+repository Actions secret named `UNITY_LICENSE`:
+
+1. In the repository, open **Settings → Secrets and variables → Actions**.
+2. Select **New repository secret**.
+3. Set the name to `UNITY_LICENSE` and paste the contents of your valid Unity
+   license file (`.ulf`) as the value.
+4. Save the secret, then open **Actions → SHADOW PROTOCOL Android Build → Run workflow**.
+
+The workflow uploads `ShadowProtocol-BrokenArrow-Android-APK` as an artifact when the
+build succeeds. Download it from the completed workflow run's **Artifacts** section.
+If the secret is missing or invalid, Unity cannot be licensed and the build will fail;
+the workflow does not bypass Unity licensing.
+
+A successful CI build verifies Unity batch compilation and APK packaging. It does not
+verify touch feel, frame rate, thermal behavior, or gameplay on a physical Android device.
