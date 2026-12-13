@@ -36,9 +36,11 @@ namespace ShadowProtocol.Player
                 : Vector3.right;
 
             Vector3 move = right * input.x + forward * input.y;
-            if (move.sqrMagnitude > 0.001f)
+            bool aiming = Input.GetMouseButton(1) || TouchCombatInput.AimHeld;
+            Vector3 facing = aiming ? forward : move;
+            if (facing.sqrMagnitude > 0.001f)
             {
-                Quaternion targetRotation = Quaternion.LookRotation(move, Vector3.up);
+                Quaternion targetRotation = Quaternion.LookRotation(facing, Vector3.up);
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
             }
 
