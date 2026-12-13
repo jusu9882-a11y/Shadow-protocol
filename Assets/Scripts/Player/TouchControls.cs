@@ -68,6 +68,15 @@ namespace ShadowProtocol.Player
             TouchCombatInput.Reset();
         }
 
+        public static void ResetAllInput()
+        {
+            ResetMovement();
+            CrouchHeld = false;
+            SprintHeld = false;
+            CoverPressed = false;
+            TouchCombatInput.Reset();
+        }
+
         private static void ResetMovement()
         {
             forwardHeld = backHeld = leftHeld = rightHeld = false;
