@@ -71,16 +71,16 @@ namespace ShadowProtocol.Editor
             {
                 BuildEnemy("Dominion Force - Scout", new Vector3(3f, 1f, 12f), player.transform,
                     new[] { new Vector3(3f, 1f, 12f), new Vector3(-4f, 1f, 17f) },
-                    new Color(0.35f, 0.12f, 0.1f)),
+                    new Color(0.35f, 0.12f, 0.1f), 14f, 3f, 1.8f, 1.4f, 6, 10),
                 BuildEnemy("Dominion Force - Rifleman Alpha", new Vector3(-4f, 1f, 18f), player.transform,
                     new[] { new Vector3(-4f, 1f, 18f), new Vector3(-7f, 1f, 12f) },
-                    new Color(0.29f, 0.16f, 0.12f)),
+                    new Color(0.29f, 0.16f, 0.12f), 12f, 2.2f, 1.3f, 1.2f, 8, 14),
                 BuildEnemy("Dominion Force - Rifleman Bravo", new Vector3(5f, 1f, 20f), player.transform,
                     new[] { new Vector3(5f, 1f, 20f), new Vector3(7f, 1f, 14f) },
-                    new Color(0.32f, 0.13f, 0.1f)),
+                    new Color(0.32f, 0.13f, 0.1f), 12f, 2.2f, 1.3f, 1.2f, 8, 14),
                 BuildEnemy("Dominion Force - Heavy", new Vector3(-6f, 1f, 25f), player.transform,
                     new[] { new Vector3(-6f, 1f, 25f), new Vector3(-2f, 1f, 22f) },
-                    new Color(0.22f, 0.12f, 0.1f))
+                    new Color(0.22f, 0.12f, 0.1f), 10f, 1.5f, 0.9f, 1.6f, 13, 20)
             };
             mission.RegisterEnemies(enemyHealths);
 
@@ -116,7 +116,8 @@ namespace ShadowProtocol.Editor
         }
 
         private static Health BuildEnemy(string enemyName, Vector3 position, Transform player,
-            Vector3[] patrolPositions, Color uniformColor)
+            Vector3[] patrolPositions, Color uniformColor, float detectionRange, float moveSpeed,
+            float patrolSpeed, float attackInterval, int rangedDamage, int meleeDamage)
         {
             GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             enemy.name = enemyName;
@@ -133,6 +134,7 @@ namespace ShadowProtocol.Editor
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
             enemy.AddComponent<EnemyProceduralAnimator>();
             ai.SetTarget(player);
+            ai.SetCombatProfile(detectionRange, moveSpeed, patrolSpeed, attackInterval, rangedDamage, meleeDamage);
             Transform[] patrolPoints = new Transform[patrolPositions.Length];
             for (int i = 0; i < patrolPositions.Length; i++)
             {
