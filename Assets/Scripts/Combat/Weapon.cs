@@ -12,6 +12,9 @@ namespace ShadowProtocol.Combat
         [SerializeField, Min(1)] private int magazineSize = 12;
         [SerializeField, Min(0.1f)] private float reloadDuration = 1.65f;
         [SerializeField] private LayerMask hitMask = Physics.DefaultRaycastLayers;
+        [SerializeField, Range(0f, 8f)] private float hipSpreadDegrees = 2.2f;
+        [SerializeField, Range(0f, 5f)] private float aimSpreadDegrees = 0.45f;
+        [SerializeField, Range(0f, 5f)] private float movementSpreadDegrees = 1.1f;
 
         private WeaponFeedback feedback;
         private float nextShotTime;
@@ -20,6 +23,8 @@ namespace ShadowProtocol.Combat
 
         public event Action<bool> ShotResolved;
         public event Action<Vector3, Vector3> Fired;
+        public event Action<int, int> AmmunitionChanged;
+        public event Action<bool> ReloadStateChanged;
 
         public bool IsAiming { get; private set; }
         public bool IsReloading { get; private set; }
@@ -42,6 +47,8 @@ namespace ShadowProtocol.Combat
             {
                 ammunition = magazineSize;
                 IsReloading = false;
+                AmmunitionChanged?.Invoke(ammunition, magazineSize);
+                ReloadStateChanged?.Invoke(false);
             }
 
             IsAiming = !IsReloading && (Input.GetMouseButton(1) || TouchCombatInput.AimHeld);
@@ -60,8 +67,23 @@ namespace ShadowProtocol.Combat
 
             nextShotTime = Time.time + 1f / roundsPerSecond;
             ammunition--;
+            AmmunitionChanged?.Invoke(ammunition, magazineSize);
 
             Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+            float spread = IsAiming ? aimSpreadDegrees : hipSpreadDegrees;
+            CharacterController movement = GetComponent<CharacterController>();
+            if (movement != null)
+            {
+                Vector3 horizontalVelocity = movement.velocity;
+                horizontalVelocity.y = 0f;
+                if (horizontalVelocity.sqrMagnitude > 0.25f)
+                    spread += movementSpreadDegrees;
+            }
+            Vector2 cone = UnityEngine.Random.insideUnitCircle
+                * Mathf.Tan(spread * Mathf.Deg2Rad);
+            Vector3 shotDirection = (ray.direction + aimCamera.transform.right * cone.x
+                + aimCamera.transform.up * cone.y).normalized;
+            ray = new Ray(ray.origin, shotDirection);
             bool didHit = Physics.Raycast(ray, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore);
             Vector3 end = didHit ? hit.point : ray.origin + ray.direction * range;
             bool hitTarget = false;
@@ -90,6 +112,7 @@ namespace ShadowProtocol.Combat
             IsAiming = false;
             IsReloading = true;
             reloadFinishTime = Time.time + reloadDuration;
+            ReloadStateChanged?.Invoke(true);
         }
 
         private void OnDisable()
@@ -101,6 +124,8 @@ namespace ShadowProtocol.Combat
         public void ResetWeapon()
         {
             ammunition = magazineSize;
+            AmmunitionChanged?.Invoke(ammunition, magazineSize);
+            if (IsReloading) ReloadStateChanged?.Invoke(false);
             nextShotTime = 0f;
             reloadFinishTime = 0f;
             IsReloading = false;
