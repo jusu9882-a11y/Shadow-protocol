@@ -63,6 +63,7 @@ namespace ShadowProtocol.Player
         {
             ResetMovement();
             CrouchHeld = false;
+            SprintHeld = false;
             CoverPressed = false;
             TouchCombatInput.Reset();
         }
