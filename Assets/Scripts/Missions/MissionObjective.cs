@@ -89,11 +89,12 @@ namespace ShadowProtocol.Missions
 
         public void SetExtractionTarget(Transform target) => extractionTarget = target;
 
-        public void NotifyExtractionReached()
+        public bool NotifyExtractionReached()
         {
-            if (missionComplete || remainingEnemies > 0) return;
+            if (missionComplete || remainingEnemies > 0) return false;
             extractionReached = true;
             CheckMissionState();
+            return true;
         }
 
         private void HandleShotResolved(bool hit)
