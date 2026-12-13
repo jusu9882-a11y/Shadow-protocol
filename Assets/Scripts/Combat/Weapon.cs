@@ -63,15 +63,19 @@ namespace ShadowProtocol.Combat
             Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             bool didHit = Physics.Raycast(ray, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore);
             Vector3 end = didHit ? hit.point : ray.origin + ray.direction * range;
+            bool hitTarget = false;
             if (didHit)
             {
                 Health health = hit.collider.GetComponentInParent<Health>();
                 if (health != null && health.transform != transform && !health.transform.IsChildOf(transform))
+                {
                     health.ApplyDamage(damage);
+                    hitTarget = true;
+                }
             }
 
             if (feedback != null) feedback.PlayShot(ray.origin, end, didHit);
-            ShotResolved?.Invoke(didHit);
+            ShotResolved?.Invoke(hitTarget);
             if (ammunition == 0) Reload();
         }
 
