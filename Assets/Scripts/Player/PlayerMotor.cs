@@ -21,6 +21,7 @@ namespace ShadowProtocol.Player
         private float standingHeight;
         private Vector3 standingCenter;
         private float currentHeight;
+        private readonly Collider[] standCheckResults = new Collider[12];
         public bool IsCrouching { get; private set; }
         public float StanceBlend => Mathf.InverseLerp(standingHeight, crouchHeight, currentHeight);
 
@@ -73,13 +74,20 @@ namespace ShadowProtocol.Player
 
         private bool CanStand()
         {
-            float radius = Mathf.Max(0.05f, controller.radius - 0.03f);
-            float half = standingHeight * 0.5f;
-            Vector3 bottom = transform.TransformPoint(standingCenter + Vector3.up * (radius + 0.02f));
+            float radius = Mathf.Max(0.05f, controller.radius - 0.04f);
+            Vector3 bottom = transform.TransformPoint(standingCenter + Vector3.up * (radius + 0.03f));
             Vector3 top = transform.TransformPoint(standingCenter + Vector3.up * (standingHeight - radius));
             top.y = Mathf.Max(top.y, bottom.y + 0.02f);
-            return !Physics.CheckCapsule(bottom, top, radius,
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, standCheckResults,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider candidate = standCheckResults[i];
+                if (candidate != null && candidate != controller &&
+                    !candidate.transform.IsChildOf(transform) && candidate.transform != transform)
+                    return false;
+            }
+            return true;
         }
 
         public void SetCamera(Transform targetCamera) => cameraTransform = targetCamera;
