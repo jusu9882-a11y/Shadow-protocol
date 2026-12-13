@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace ShadowProtocol.Player
 {
@@ -8,12 +9,35 @@ namespace ShadowProtocol.Player
         [SerializeField] private Vector3 offset = new Vector3(0f, 2.2f, -4.5f);
         [SerializeField, Min(0f)] private float followSharpness = 12f;
         [SerializeField, Min(0f)] private float lookHeight = 1.4f;
+        [SerializeField, Min(0f)] private float touchLookSensitivity = 0.12f;
+        [SerializeField] private float minimumPitch = -12f;
+        [SerializeField] private float maximumPitch = 35f;
+
+        private float yaw;
+        private float pitch = 12f;
+        private bool initialized;
+
+        private void Start()
+        {
+            if (target != null)
+            {
+                yaw = target.eulerAngles.y;
+                initialized = true;
+            }
+        }
 
         private void LateUpdate()
         {
             if (target == null) return;
+            if (!initialized)
+            {
+                yaw = target.eulerAngles.y;
+                initialized = true;
+            }
 
-            Vector3 desired = target.position + target.rotation * offset;
+            ReadLookInput();
+            Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
+            Vector3 desired = target.position + orbit * offset;
             float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
             transform.position = Vector3.Lerp(transform.position, desired, blend);
 
@@ -22,6 +46,31 @@ namespace ShadowProtocol.Player
             transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, blend);
         }
 
-        public void SetTarget(Transform value) => target = value;
+        private void ReadLookInput()
+        {
+            if (Input.GetMouseButton(1))
+            {
+                yaw += Input.GetAxis("Mouse X") * 3f;
+                pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 2f, minimumPitch, maximumPitch);
+            }
+
+            if (Input.touchCount == 0) return;
+            for (int i = 0; i < Input.touchCount; i++)
+            {
+                Touch touch = Input.GetTouch(i);
+                if (touch.position.x < Screen.width * 0.48f) continue;
+                if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(touch.fingerId)) continue;
+                if (touch.phase != TouchPhase.Moved) continue;
+
+                yaw += touch.deltaPosition.x * touchLookSensitivity;
+                pitch = Mathf.Clamp(pitch - touch.deltaPosition.y * touchLookSensitivity, minimumPitch, maximumPitch);
+            }
+        }
+
+        public void SetTarget(Transform value)
+        {
+            target = value;
+            initialized = false;
+        }
     }
 }
