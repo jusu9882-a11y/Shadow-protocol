@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ShadowProtocol.Combat;
+using ShadowProtocol.Player;
 
 namespace ShadowProtocol.Missions
 {
@@ -27,6 +28,10 @@ namespace ShadowProtocol.Missions
         private GUIStyle panelStyle;
         private GUIStyle completionButtonStyle;
         private float completionStartedAt = -1f;
+        private const float CompletionCinematicDuration = 4.2f;
+        private ThirdPersonCamera followCamera;
+        private Transform completionFocus;
+        private Vector3 completionCameraOffset;
         private Texture2D panelTexture;
         private Texture2D whiteTexture;
         private float hitMarkerUntil;
@@ -41,6 +46,8 @@ namespace ShadowProtocol.Missions
             if (playerHealth == null) playerHealth = GetComponent<Health>();
             if (playerWeapon == null) playerWeapon = GetComponent<Weapon>();
             gameplayCamera = Camera.main;
+            if (gameplayCamera != null)
+                followCamera = gameplayCamera.GetComponent<ThirdPersonCamera>();
             if (playerWeapon != null) playerWeapon.ShotResolved += HandleShotResolved;
             if (playerHealth != null)
             {
@@ -58,6 +65,7 @@ namespace ShadowProtocol.Missions
             if (panelTexture != null) Destroy(panelTexture);
             if (whiteTexture != null) Destroy(whiteTexture);
             if (missionComplete) Time.timeScale = 1f;
+            if (followCamera != null) followCamera.enabled = true;
         }
 
         public void RegisterEnemies(Health[] missionEnemies)
@@ -108,8 +116,33 @@ namespace ShadowProtocol.Missions
             {
                 missionComplete = true;
                 completionStartedAt = Time.unscaledTime;
+                completionFocus = playerHealth != null ? playerHealth.transform : transform;
+                if (gameplayCamera == null) gameplayCamera = Camera.main;
+                if (gameplayCamera != null)
+                {
+                    completionCameraOffset = gameplayCamera.transform.position - completionFocus.position;
+                    if (completionCameraOffset.sqrMagnitude < 0.1f)
+                        completionCameraOffset = new Vector3(0f, 2.8f, -5.5f);
+                    if (followCamera == null) followCamera = gameplayCamera.GetComponent<ThirdPersonCamera>();
+                    if (followCamera != null) followCamera.enabled = false;
+                }
                 Time.timeScale = 0f;
             }
+        }
+
+        private void Update()
+        {
+            if (!missionComplete || gameplayCamera == null || completionFocus == null) return;
+
+            float elapsed = Mathf.Clamp(Time.unscaledTime - completionStartedAt, 0f, CompletionCinematicDuration);
+            float progress = Mathf.Clamp01(elapsed / CompletionCinematicDuration);
+            float eased = progress * progress * (3f - 2f * progress);
+            Quaternion orbit = Quaternion.Euler(0f, 34f * eased, 0f);
+            Vector3 offset = orbit * completionCameraOffset;
+            offset += Vector3.up * (0.35f * Mathf.Sin(progress * Mathf.PI));
+            gameplayCamera.transform.position = completionFocus.position + offset;
+            Vector3 lookPoint = completionFocus.position + Vector3.up * 1.45f;
+            gameplayCamera.transform.rotation = Quaternion.LookRotation(lookPoint - gameplayCamera.transform.position);
         }
 
         private void OnGUI()
@@ -164,11 +197,14 @@ namespace ShadowProtocol.Missions
             if (!missionComplete) return;
 
             float elapsed = Mathf.Max(0f, Time.unscaledTime - completionStartedAt);
-            float fade = Mathf.Clamp01(elapsed / 1.2f);
+            float cinematicProgress = Mathf.Clamp01(elapsed / CompletionCinematicDuration);
+            float fade = Mathf.Clamp01((elapsed - CompletionCinematicDuration) / 1.1f);
             Color previous = GUI.color;
             GUI.color = new Color(0.015f, 0.025f, 0.035f, 0.88f * fade);
             GUI.DrawTexture(new Rect(0f, 0f, width, height), whiteTexture);
             GUI.color = previous;
+
+            if (elapsed < CompletionCinematicDuration) return;
 
             float panelWidth = Mathf.Min(560f, width - 36f);
             float panelHeight = 250f;
@@ -193,7 +229,7 @@ namespace ShadowProtocol.Missions
             GUILayout.Label("BROKEN ARROW", detail, GUILayout.Height(32f));
             GUILayout.Label("Dominion Force neutralised. Extraction confirmed.", detail, GUILayout.Height(42f));
             GUILayout.FlexibleSpace();
-            GUI.enabled = elapsed >= 1.2f;
+            GUI.enabled = elapsed >= CompletionCinematicDuration + 1.1f;
             if (GUILayout.Button("REPLAY OPERATION", completionButtonStyle, GUILayout.Height(48f)))
             {
                 Time.timeScale = 1f;
