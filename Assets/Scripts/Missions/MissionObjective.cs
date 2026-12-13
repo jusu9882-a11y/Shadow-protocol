@@ -133,6 +133,8 @@ namespace ShadowProtocol.Missions
             {
                 if (enemy == null || enemy.IsDead) continue;
                 Vector3 point = gameplayCamera.WorldToScreenPoint(enemy.transform.position + Vector3.up * 2.2f);
+                point.x /= Mathf.Clamp(Screen.width / 960f, 0.65f, 1.8f);
+                point.y /= Mathf.Clamp(Screen.width / 960f, 0.65f, 1.8f);
                 bool behind = point.z < 0f;
                 if (behind) point = new Vector3(width - point.x, height - point.y, point.z);
                 float x = Mathf.Clamp(point.x, 28f, width - 28f);
@@ -151,6 +153,9 @@ namespace ShadowProtocol.Missions
             if (gameplayCamera == null) return;
 
             Vector3 point = gameplayCamera.WorldToScreenPoint(extractionTarget.position + Vector3.up * 1.8f);
+            float scale = Mathf.Clamp(Screen.width / 960f, 0.65f, 1.8f);
+            point.x /= scale;
+            point.y /= scale;
             if (point.z <= 0f) return;
             float x = Mathf.Clamp(point.x, 70f, width - 70f);
             float y = Mathf.Clamp(height - point.y, 50f, height - 50f);
