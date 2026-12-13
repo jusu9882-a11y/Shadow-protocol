@@ -18,6 +18,9 @@ namespace ShadowProtocol.AI
         private Transform torso, head, leftArm, rightArm, leftLeg, rightLeg;
         private Transform rifleMuzzle;
         private Light muzzleFlash;
+        private Renderer muzzleFlashRenderer;
+        private AudioSource weaponAudio;
+        private AudioClip rifleShotClip;
         private LineRenderer shotTracer;
         private Renderer[] bodyRenderers;
         private Color[] originalBodyColors;
@@ -117,6 +120,28 @@ namespace ShadowProtocol.AI
             muzzleFlash.range = 3.2f;
             muzzleFlash.intensity = 0f;
 
+            GameObject flashMesh = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            flashMesh.name = "Rifle Muzzle Flash Mesh";
+            flashMesh.transform.SetParent(rifleMuzzle, false);
+            flashMesh.transform.localPosition = new Vector3(0f, 0f, 0.12f);
+            flashMesh.transform.localScale = new Vector3(0.13f, 0.13f, 0.3f);
+            Collider flashCollider = flashMesh.GetComponent<Collider>();
+            if (flashCollider != null) Destroy(flashCollider);
+            Material flashMaterial = CreateMaterial(new Color(1f, 0.58f, 0.16f));
+            flashMaterial.EnableKeyword("_EMISSION");
+            flashMaterial.SetColor("_EmissionColor", new Color(1f, 0.35f, 0.06f) * 2.5f);
+            muzzleFlashRenderer = flashMesh.GetComponent<Renderer>();
+            muzzleFlashRenderer.sharedMaterial = flashMaterial;
+            muzzleFlashRenderer.enabled = false;
+
+            weaponAudio = gameObject.AddComponent<AudioSource>();
+            weaponAudio.playOnAwake = false;
+            weaponAudio.spatialBlend = 1f;
+            weaponAudio.minDistance = 4f;
+            weaponAudio.maxDistance = 32f;
+            weaponAudio.rolloffMode = AudioRolloffMode.Logarithmic;
+            rifleShotClip = CreateRifleShotClip();
+
             GameObject tracerObject = new GameObject("Scout Shot Tracer");
             tracerObject.transform.SetParent(transform, false);
             shotTracer = tracerObject.AddComponent<LineRenderer>();
@@ -157,6 +182,11 @@ namespace ShadowProtocol.AI
             if (dead || rifleMuzzle == null) return;
             if (flashRoutine != null) StopCoroutine(flashRoutine);
             flashRoutine = StartCoroutine(FlashMuzzle());
+            if (weaponAudio != null && rifleShotClip != null)
+            {
+                weaponAudio.pitch = Random.Range(0.96f, 1.04f);
+                weaponAudio.PlayOneShot(rifleShotClip, 0.72f);
+            }
             shotTracer.SetPosition(0, rifleMuzzle.position);
             shotTracer.SetPosition(1, targetPoint);
             shotTracer.enabled = true;
@@ -167,8 +197,10 @@ namespace ShadowProtocol.AI
         private IEnumerator FlashMuzzle()
         {
             muzzleFlash.intensity = 3.8f;
+            if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = true;
             yield return new WaitForSeconds(0.055f);
             muzzleFlash.intensity = 0f;
+            if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = false;
             flashRoutine = null;
         }
 
@@ -177,6 +209,30 @@ namespace ShadowProtocol.AI
             yield return new WaitForSeconds(0.075f);
             shotTracer.enabled = false;
             tracerRoutine = null;
+        }
+
+
+        private static AudioClip CreateRifleShotClip()
+        {
+            const int sampleRate = 22050;
+            const int sampleCount = 4400;
+            float[] samples = new float[sampleCount];
+            float noiseSeed = Random.value * 100f;
+            for (int i = 0; i < sampleCount; i++)
+            {
+                float time = i / (float)sampleRate;
+                float envelope = Mathf.Exp(-time * 42f);
+                float lowBody = Mathf.Sin(2f * Mathf.PI * (92f - 24f * time) * time);
+                float crack = Mathf.PerlinNoise(noiseSeed, i * 0.047f) * 2f - 1f;
+                float transient = Mathf.Exp(-time * 180f);
+                samples[i] = (lowBody * 0.52f + crack * 0.42f + transient * 0.22f)
+                    * envelope * 0.82f;
+            }
+
+            AudioClip clip = AudioClip.Create("SP_Dominion_Rifle_Shot", sampleCount, 1,
+                sampleRate, false);
+            clip.SetData(samples, 0);
+            return clip;
         }
 
         private void OnHealthChanged(int current, int maximum)
@@ -207,6 +263,8 @@ namespace ShadowProtocol.AI
             if (flashRoutine != null) StopCoroutine(flashRoutine);
             if (tracerRoutine != null) StopCoroutine(tracerRoutine);
             if (muzzleFlash != null) muzzleFlash.intensity = 0f;
+            if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = false;
+            if (weaponAudio != null) weaponAudio.Stop();
             if (shotTracer != null) shotTracer.enabled = false;
             if (torso != null) torso.localRotation = Quaternion.Euler(78f, 0f, 18f);
             if (leftArm != null) leftArm.localRotation = Quaternion.Euler(0f, 0f, -75f);
