@@ -23,10 +23,8 @@ namespace ShadowProtocol.Player
 
         private void Update()
         {
-            Vector2 input = new Vector2(
-                Input.GetAxisRaw("Horizontal"),
-                Input.GetAxisRaw("Vertical"));
-
+            Vector2 input = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            if (input.sqrMagnitude < 0.001f) input = TouchControls.Movement;
             input = Vector2.ClampMagnitude(input, 1f);
 
             Vector3 forward = cameraTransform != null
@@ -37,31 +35,20 @@ namespace ShadowProtocol.Player
                 : Vector3.right;
 
             Vector3 move = right * input.x + forward * input.y;
-
             if (move.sqrMagnitude > 0.001f)
             {
                 Quaternion targetRotation = Quaternion.LookRotation(move, Vector3.up);
-                transform.rotation = Quaternion.RotateTowards(
-                    transform.rotation,
-                    targetRotation,
-                    rotationSpeed * Time.deltaTime);
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
             }
 
             float speed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : moveSpeed;
-
-            if (controller.isGrounded && verticalVelocity < 0f)
-                verticalVelocity = -2f;
-
+            if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * Time.deltaTime;
             Vector3 velocity = move * speed;
             velocity.y = verticalVelocity;
-
             controller.Move(velocity * Time.deltaTime);
         }
 
-        public void SetCamera(Transform targetCamera)
-        {
-            cameraTransform = targetCamera;
-        }
+        public void SetCamera(Transform targetCamera) => cameraTransform = targetCamera;
     }
 }
