@@ -23,6 +23,7 @@ namespace ShadowProtocol.Player
         private Light muzzleLight;
         private Renderer muzzleFlashRenderer;
         private Weapon weapon;
+        private PlayerMotor motor;
         private float phase;
         private float recoil;
         private float reloadBlend;
@@ -34,6 +35,7 @@ namespace ShadowProtocol.Player
         {
             controller = GetComponent<CharacterController>();
             weapon = GetComponent<Weapon>();
+            motor = GetComponent<PlayerMotor>();
             if (weapon != null) weapon.Fired += OnWeaponFired;
             Renderer rootRenderer = GetComponent<Renderer>();
             if (rootRenderer != null) rootRenderer.enabled = false;
@@ -57,6 +59,7 @@ namespace ShadowProtocol.Player
             bool sprinting = moving && speed >= sprintThreshold;
             bool reloading = weapon != null && weapon.IsReloading;
             bool aiming = weapon != null && weapon.IsAiming;
+            float crouchBlend = motor != null ? motor.StanceBlend : 0f;
 
             float cycleMultiplier = sprinting ? sprintCycleMultiplier : 1f;
             float gait = Mathf.Clamp01(speed / Mathf.Max(0.1f, sprintThreshold));
@@ -69,9 +72,11 @@ namespace ShadowProtocol.Player
             // controlled combat movement rather than letting the legs keep a full run cycle.
             float strideScale = Mathf.Lerp(0.55f, sprinting ? 1.2f : 1f, gait);
             strideScale *= Mathf.Lerp(1f, 0.48f, aimBlend);
+            strideScale *= Mathf.Lerp(1f, 0.58f, crouchBlend);
             float swing = moving ? Mathf.Sin(phase) * legSwing * strideScale : 0f;
-            leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
-            rightLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
+            float crouchBend = crouchBlend * 24f;
+            leftLeg.localRotation = Quaternion.Euler(swing + crouchBend, 0f, 0f);
+            rightLeg.localRotation = Quaternion.Euler(-swing + crouchBend, 0f, 0f);
 
             // Arms stay in the weapon-ready pose while moving and blend independently
             // into reload, avoiding the old walk-arm swing during aimed strafing.
@@ -94,9 +99,10 @@ namespace ShadowProtocol.Player
             float forwardLean = -Mathf.Clamp01(localVelocity.z / Mathf.Max(0.1f, sprintThreshold)) *
                 (sprinting ? movementLean * 1.35f : movementLean * 0.45f);
             float gaitBob = moving ? Mathf.Abs(Mathf.Sin(phase * 2f)) * (sprinting ? 0.045f : 0.025f) : 0f;
-            torso.localPosition = new Vector3(0f, gaitBob - recoil * 0.12f, 0f);
+            torso.localPosition = new Vector3(0f, gaitBob - recoil * 0.12f - crouchBlend * 0.16f, 0f);
             Quaternion torsoTarget = Quaternion.Euler(
-                Mathf.Lerp(forwardLean, 3f, aimBlend), 0f, lateralLean * (1f - aimBlend * 0.35f));
+                Mathf.Lerp(forwardLean + crouchBlend * 12f, 3f, aimBlend), 0f,
+                lateralLean * (1f - aimBlend * 0.35f));
             torso.localRotation = Quaternion.Slerp(torso.localRotation, torsoTarget, blend);
             head.localRotation = Quaternion.Slerp(head.localRotation,
                 Quaternion.Euler(-aimBlend * 3f, 0f, -lateralLean * 0.25f), blend);
@@ -106,6 +112,7 @@ namespace ShadowProtocol.Player
                 Vector3 rest = new Vector3(0.22f, 0.12f, 0.4f);
                 Vector3 sprintRest = rest + new Vector3(0f, -0.07f, -0.08f);
                 Vector3 carry = Vector3.Lerp(rest, sprintRest, sprinting && aimBlend < 0.1f ? 1f : 0f);
+                carry.y -= crouchBlend * 0.08f;
                 rifle.localPosition = Vector3.Lerp(carry, carry + Vector3.back * recoilDistance,
                     Mathf.Clamp01(recoil));
                 rifle.localRotation = Quaternion.Euler(-recoil * 8f, 0f, 0f);
