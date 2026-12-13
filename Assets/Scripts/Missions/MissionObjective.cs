@@ -339,9 +339,12 @@ namespace ShadowProtocol.Missions
                 float x = Mathf.Clamp(point.x, 28f, width - 28f);
                 float y = Mathf.Clamp(height - point.y, 34f, height - 34f);
                 bool offscreen = behind || point.x < 0f || point.x > width || point.y < 0f || point.y > height;
+                float distance = Vector3.Distance(gameplayCamera.transform.position, enemy.transform.position);
                 Rect marker = new Rect(x - 13f, y - 13f, 26f, 26f);
                 DrawSolidRect(marker, enemyIndicatorColor);
-                GUI.Label(new Rect(x - 45f, y + 15f, 90f, 24f), offscreen ? "HOSTILE  ◇" : "HOSTILE", smallStyle);
+                string distanceLabel = Mathf.RoundToInt(distance) + "m";
+                GUI.Label(new Rect(x - 48f, y + 15f, 96f, 24f),
+                    (offscreen ? "HOSTILE ◇  " : "HOSTILE  ") + distanceLabel, smallStyle);
             }
         }
 
@@ -359,7 +362,9 @@ namespace ShadowProtocol.Missions
             float x = Mathf.Clamp(point.x, 70f, width - 70f);
             float y = Mathf.Clamp(height - point.y, 50f, height - 50f);
             DrawSolidRect(new Rect(x - 3f, y - 3f, 6f, 6f), objectiveColor);
-            GUI.Label(new Rect(x - 75f, y + 8f, 150f, 28f), "EXTRACTION", smallStyle);
+            float distance = Vector3.Distance(gameplayCamera.transform.position, extractionTarget.position);
+            GUI.Label(new Rect(x - 85f, y + 8f, 170f, 28f),
+                "EXTRACTION  " + Mathf.RoundToInt(distance) + "m", smallStyle);
         }
 
         private void DrawCombatStatus(float width, float height)
