@@ -7,17 +7,31 @@ namespace ShadowProtocol.AI
     [RequireComponent(typeof(Health))]
     public sealed class EnemyChaser : MonoBehaviour
     {
+        [Header("Target")]
         [SerializeField] private Transform target;
+        [SerializeField, Min(1f)] private float detectionRange = 22f;
+        [SerializeField] private Transform[] patrolPoints = new Transform[0];
+        [SerializeField, Min(0.1f)] private float waypointReachDistance = 0.7f;
+
+        [Header("Movement")]
         [SerializeField, Min(0f)] private float moveSpeed = 2.2f;
-        [SerializeField, Min(0f)] private float attackRange = 1.6f;
-        [SerializeField, Min(0f)] private float attackInterval = 1.2f;
-        [SerializeField, Min(1)] private int attackDamage = 8;
+        [SerializeField, Min(0f)] private float patrolSpeed = 1.3f;
+        [SerializeField, Min(0f)] private float rotationSpeed = 360f;
         [SerializeField] private float gravity = -18f;
+
+        [Header("Combat")]
+        [SerializeField, Min(0f)] private float rangedAttackRange = 9f;
+        [SerializeField, Min(0f)] private float meleeAttackRange = 1.6f;
+        [SerializeField, Min(0f)] private float attackInterval = 1.2f;
+        [SerializeField, Min(1)] private int rangedDamage = 8;
+        [SerializeField, Min(1)] private int meleeDamage = 14;
+        [SerializeField] private LayerMask lineOfSightMask = Physics.DefaultRaycastLayers;
 
         private CharacterController controller;
         private Health health;
         private float nextAttack;
         private float verticalVelocity;
+        private int patrolIndex;
 
         private void Awake()
         {
@@ -33,38 +47,115 @@ namespace ShadowProtocol.AI
 
         private void Update()
         {
-            if (target == null || health.IsDead) return;
+            if (health.IsDead) return;
+
+            if (target == null)
+            {
+                Patrol();
+                return;
+            }
 
             Vector3 toTarget = target.position - transform.position;
             toTarget.y = 0f;
             float distance = toTarget.magnitude;
 
-            if (distance > attackRange && distance > 0.01f)
+            if (distance > detectionRange)
             {
-                Vector3 direction = toTarget / distance;
-                transform.rotation = Quaternion.RotateTowards(
-                    transform.rotation,
-                    Quaternion.LookRotation(direction),
-                    360f * Time.deltaTime);
-                if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
-                verticalVelocity += gravity * Time.deltaTime;
-                Vector3 velocity = direction * moveSpeed;
-                velocity.y = verticalVelocity;
-                controller.Move(velocity * Time.deltaTime);
+                Patrol();
+                return;
             }
-            else if (Time.time >= nextAttack)
+
+            if (distance > 0.05f)
+                Face(toTarget.normalized);
+
+            if (distance <= meleeAttackRange)
             {
-                nextAttack = Time.time + attackInterval;
-                Health playerHealth = target.GetComponentInParent<Health>();
-                if (playerHealth != null) playerHealth.ApplyDamage(attackDamage);
+                TryAttack(meleeDamage);
+                return;
             }
+
+            if (distance <= rangedAttackRange)
+            {
+                if (HasLineOfSight())
+                    TryAttack(rangedDamage);
+                return;
+            }
+
+            Move(toTarget.normalized, moveSpeed);
+        }
+
+        private void Patrol()
+        {
+            if (patrolPoints == null || patrolPoints.Length == 0) return;
+
+            Transform waypoint = patrolPoints[patrolIndex];
+            if (waypoint == null) return;
+
+            Vector3 offset = waypoint.position - transform.position;
+            offset.y = 0f;
+            if (offset.magnitude <= waypointReachDistance)
+            {
+                patrolIndex = (patrolIndex + 1) % patrolPoints.Length;
+                return;
+            }
+
+            Vector3 direction = offset.normalized;
+            Face(direction);
+            Move(direction, patrolSpeed);
+        }
+
+        private void Move(Vector3 direction, float speed)
+        {
+            if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
+            verticalVelocity += gravity * Time.deltaTime;
+            Vector3 velocity = direction * speed;
+            velocity.y = verticalVelocity;
+            controller.Move(velocity * Time.deltaTime);
+        }
+
+        private void Face(Vector3 direction)
+        {
+            if (direction.sqrMagnitude < 0.001f) return;
+            Quaternion rotation = Quaternion.LookRotation(direction, Vector3.up);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, rotation, rotationSpeed * Time.deltaTime);
+        }
+
+        private bool HasLineOfSight()
+        {
+            Vector3 origin = transform.position + Vector3.up * 1.2f;
+            Vector3 destination = target.position + Vector3.up * 1f;
+            Vector3 direction = destination - origin;
+            float distance = direction.magnitude;
+            if (distance <= 0.01f) return true;
+
+            if (!Physics.Raycast(origin, direction / distance, out RaycastHit hit,
+                    distance, lineOfSightMask, QueryTriggerInteraction.Ignore))
+                return true;
+
+            return hit.transform == target || hit.transform.IsChildOf(target);
+        }
+
+        private void TryAttack(int damage)
+        {
+            if (Time.time < nextAttack || target == null) return;
+            nextAttack = Time.time + attackInterval;
+
+            Health targetHealth = target.GetComponentInParent<Health>();
+            if (targetHealth != null)
+                targetHealth.ApplyDamage(damage);
         }
 
         public void SetTarget(Transform value) => target = value;
 
+        public void SetPatrolPoints(Transform[] points)
+        {
+            patrolPoints = points ?? new Transform[0];
+            patrolIndex = 0;
+        }
+
         private void HandleDeath()
         {
-            controller.enabled = false;
+            if (controller != null) controller.enabled = false;
             enabled = false;
         }
     }
