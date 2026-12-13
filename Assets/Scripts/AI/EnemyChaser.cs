@@ -329,6 +329,17 @@ namespace ShadowProtocol.AI
                 RangedAttackFired?.Invoke(targetPoint);
         }
 
+        public void SetCombatProfile(float newDetectionRange, float newMoveSpeed,
+            float newPatrolSpeed, float newAttackInterval, int newRangedDamage, int newMeleeDamage)
+        {
+            detectionRange = Mathf.Max(1f, newDetectionRange);
+            moveSpeed = Mathf.Max(0f, newMoveSpeed);
+            patrolSpeed = Mathf.Max(0f, newPatrolSpeed);
+            attackInterval = Mathf.Max(0.1f, newAttackInterval);
+            rangedDamage = Mathf.Max(1, newRangedDamage);
+            meleeDamage = Mathf.Max(1, newMeleeDamage);
+        }
+
         public void SetTarget(Transform value) => target = value;
 
         public void SetPatrolPoints(Transform[] points)
