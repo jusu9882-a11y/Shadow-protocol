@@ -17,6 +17,12 @@ namespace ShadowProtocol.Combat
 
         private void Awake()
         {
+            health = GetComponent<Health>();
+            health.HealthChanged += OnHealthChanged;
+        }
+
+        private void Start()
+        {
             renderers = GetComponentsInChildren<Renderer>();
             originalColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++)
@@ -28,8 +34,6 @@ namespace ShadowProtocol.Combat
                         ? material.GetColor(ColorId) : Color.white;
             }
             block = new MaterialPropertyBlock();
-            health = GetComponent<Health>();
-            health.HealthChanged += OnHealthChanged;
         }
 
         private void OnDestroy()
