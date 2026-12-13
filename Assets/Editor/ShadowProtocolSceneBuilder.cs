@@ -116,6 +116,7 @@ namespace ShadowProtocol.Editor
             lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
 
             RenderSettings.ambientLight = new Color(0.48f, 0.5f, 0.52f);
+            CreateBattlefieldAtmosphere();
             AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[]
@@ -125,6 +126,76 @@ namespace ShadowProtocol.Editor
 
             Selection.activeGameObject = player;
             Debug.Log("SHADOW PROTOCOL: Broken Arrow greybox scene created with ruined walls, road barricades, rubble, four-enemy squad combat, mission briefing, checkpoint and extraction.");
+        }
+
+
+        private static void CreateBattlefieldAtmosphere()
+        {
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = new Color(0.48f, 0.45f, 0.39f);
+            RenderSettings.fogDensity = 0.0065f;
+
+            GameObject dustObject = new GameObject("Atmosphere - Low Cost Battlefield Dust");
+            dustObject.transform.position = new Vector3(0f, 1.4f, 13f);
+            ParticleSystem dust = dustObject.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule dustMain = dust.main;
+            dustMain.loop = true;
+            dustMain.playOnAwake = true;
+            dustMain.maxParticles = 110;
+            dustMain.simulationSpace = ParticleSystemSimulationSpace.World;
+            dustMain.startLifetime = new ParticleSystem.MinMaxCurve(16f, 23f);
+            dustMain.startSpeed = new ParticleSystem.MinMaxCurve(0.025f, 0.11f);
+            dustMain.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.075f);
+            dustMain.startColor = new Color(0.72f, 0.65f, 0.52f, 0.22f);
+            ParticleSystem.EmissionModule dustEmission = dust.emission;
+            dustEmission.rateOverTime = 5.5f;
+            ParticleSystem.ShapeModule dustShape = dust.shape;
+            dustShape.shapeType = ParticleSystemShapeType.Box;
+            dustShape.scale = new Vector3(34f, 2.2f, 34f);
+            ParticleSystem.VelocityOverLifetimeModule dustVelocity = dust.velocityOverLifetime;
+            dustVelocity.enabled = true;
+            dustVelocity.space = ParticleSystemSimulationSpace.World;
+            dustVelocity.x = new ParticleSystem.MinMaxCurve(-0.08f, 0.08f);
+            dustVelocity.y = new ParticleSystem.MinMaxCurve(-0.015f, 0.025f);
+            dustVelocity.z = new ParticleSystem.MinMaxCurve(-0.035f, 0.035f);
+            dust.Play();
+
+            CreateSmokePlume("Atmosphere - Distant Smoke West", new Vector3(-8f, 0.35f, 18f), 0.35f);
+            CreateSmokePlume("Atmosphere - Distant Smoke East", new Vector3(8f, 0.35f, 11f), 0.28f);
+        }
+
+        private static void CreateSmokePlume(string objectName, Vector3 position, float emissionRate)
+        {
+            GameObject smokeObject = new GameObject(objectName);
+            smokeObject.transform.position = position;
+            ParticleSystem smoke = smokeObject.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = smoke.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.maxParticles = 28;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(7f, 11f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.12f, 0.24f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.8f);
+            main.startColor = new Color(0.22f, 0.22f, 0.2f, 0.26f);
+            ParticleSystem.EmissionModule emission = smoke.emission;
+            emission.rateOverTime = emissionRate;
+            ParticleSystem.ShapeModule shape = smoke.shape;
+            shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 12f;
+            shape.radius = 0.28f;
+            ParticleSystem.VelocityOverLifetimeModule velocity = smoke.velocityOverLifetime;
+            velocity.enabled = true;
+            velocity.y = new ParticleSystem.MinMaxCurve(0.12f, 0.28f);
+            ParticleSystem.ColorOverLifetimeModule color = smoke.colorOverLifetime;
+            color.enabled = true;
+            Gradient gradient = new Gradient();
+            gradient.SetKeys(
+                new[] { new GradientColorKey(new Color(0.2f, 0.2f, 0.18f), 0f), new GradientColorKey(new Color(0.35f, 0.33f, 0.29f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0.24f, 0.18f), new GradientAlphaKey(0f, 1f) });
+            color.color = gradient;
+            smoke.Play();
         }
 
         private static Health BuildEnemy(string enemyName, Vector3 position, Transform player,
