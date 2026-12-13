@@ -10,6 +10,7 @@ namespace ShadowProtocol.AI
     [RequireComponent(typeof(Health))]
     public sealed class EnemyChaser : MonoBehaviour
     {
+        private static event Action<EnemyChaser, Transform, Vector3> SquadAlertBroadcast;
         [Header("Target")]
         [SerializeField] private Transform target;
         [SerializeField, Min(1f)] private float detectionRange = 10f;
@@ -46,6 +47,7 @@ namespace ShadowProtocol.AI
         private Vector3 tacticalDestination;
         private bool hasTacticalDestination;
         private int flankSide = 1;
+        private float nextSquadBroadcast;
 
         public EnemyCombatState CombatState { get; private set; } = EnemyCombatState.Patrol;
 
@@ -59,11 +61,13 @@ namespace ShadowProtocol.AI
             controller = GetComponent<CharacterController>();
             health = GetComponent<Health>();
             health.Died += HandleDeath;
+            SquadAlertBroadcast += ReceiveSquadAlert;
         }
 
         private void OnDestroy()
         {
             if (health != null) health.Died -= HandleDeath;
+            SquadAlertBroadcast -= ReceiveSquadAlert;
         }
 
         private void Update()
@@ -89,6 +93,11 @@ namespace ShadowProtocol.AI
             {
                 lastSeenTime = Time.time;
                 lastKnownTargetPosition = target.position;
+                if (Time.time >= nextSquadBroadcast)
+                {
+                    nextSquadBroadcast = Time.time + 1.5f;
+                    SquadAlertBroadcast?.Invoke(this, target, lastKnownTargetPosition);
+                }
                 if (CombatState == EnemyCombatState.Patrol)
                     CombatState = EnemyCombatState.Alert;
             }
@@ -164,6 +173,17 @@ namespace ShadowProtocol.AI
 
             CombatState = EnemyCombatState.Pursuit;
             MoveToward(visible ? target.position : lastKnownTargetPosition, moveSpeed);
+        }
+
+        private void ReceiveSquadAlert(EnemyChaser source, Transform alertedTarget, Vector3 position)
+        {
+            if (source == this || health == null || health.IsDead) return;
+            if (target != null && target != alertedTarget) return;
+            target = alertedTarget;
+            lastKnownTargetPosition = position;
+            lastSeenTime = Time.time;
+            if (CombatState == EnemyCombatState.Patrol)
+                CombatState = EnemyCombatState.Alert;
         }
 
         private void MoveToward(Vector3 destination, float speed)
