@@ -19,7 +19,9 @@ namespace ShadowProtocol.Player
 
         private CharacterController controller;
         private Transform torso, head, leftArm, rightArm, leftLeg, rightLeg;
-        private Transform rifle, magazine, rifleMuzzle, sidearm;
+        private Transform rifle, magazine, rifleMuzzle, sidearm, sidearmMuzzle;
+        private Light sidearmMuzzleLight;
+        private Renderer sidearmFlashRenderer;
         private Light muzzleLight;
         private Renderer muzzleFlashRenderer;
         private Weapon weapon;
@@ -127,6 +129,13 @@ namespace ShadowProtocol.Player
                 rifle.localRotation = Quaternion.Euler(-recoil * 8f, 0f, 0f);
             }
 
+            if (sidearm != null)
+            {
+                Vector3 sidearmRest = new Vector3(0.28f, -0.02f, 0.34f);
+                sidearm.localPosition = sidearmRest + Vector3.back * recoilDistance * recoil * 0.45f;
+                sidearm.localRotation = Quaternion.Euler(-recoil * 5f, 0f, 0f);
+            }
+
             if (magazine != null)
                 magazine.localPosition = Vector3.Lerp(new Vector3(0f, -0.12f, -0.04f),
                     new Vector3(0f, -0.34f, -0.04f), reloadBlend);
@@ -180,6 +189,21 @@ namespace ShadowProtocol.Player
                 new Vector3(0.075f, 0.12f, 0.09f), gearColor, sidearm);
             Part("Sidearm Grip", PrimitiveType.Cube, new Vector3(0f, -0.09f, -0.055f),
                 new Vector3(0.09f, 0.13f, 0.11f), gearColor, sidearm);
+            sidearmMuzzle = new GameObject("Sidearm Muzzle").transform;
+            sidearmMuzzle.SetParent(sidearm, false);
+            sidearmMuzzle.localPosition = new Vector3(0f, 0.015f, 0.19f);
+            GameObject pistolFlash = new GameObject("Sidearm Muzzle Light");
+            pistolFlash.transform.SetParent(sidearmMuzzle, false);
+            sidearmMuzzleLight = pistolFlash.AddComponent<Light>();
+            sidearmMuzzleLight.type = LightType.Point;
+            sidearmMuzzleLight.color = new Color(1f, 0.58f, 0.2f);
+            sidearmMuzzleLight.range = 2.4f;
+            sidearmMuzzleLight.intensity = 0f;
+            Transform pistolFlashMesh = Part("Sidearm Flash Mesh", PrimitiveType.Sphere,
+                new Vector3(0f, 0f, 0.075f), new Vector3(0.075f, 0.075f, 0.16f),
+                new Color(1f, 0.55f, 0.12f), sidearmMuzzle);
+            sidearmFlashRenderer = pistolFlashMesh.GetComponent<Renderer>();
+            sidearmFlashRenderer.enabled = false;
             sidearm.gameObject.SetActive(false);
 
             rifleMuzzle = new GameObject("Carbine Muzzle").transform;
@@ -206,6 +230,8 @@ namespace ShadowProtocol.Player
             if (sidearm != null) sidearm.gameObject.SetActive(usingSidearm);
             if (muzzleLight != null) muzzleLight.intensity = 0f;
             if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = false;
+            if (sidearmMuzzleLight != null) sidearmMuzzleLight.intensity = 0f;
+            if (sidearmFlashRenderer != null) sidearmFlashRenderer.enabled = false;
         }
 
         private void OnWeaponFired(Vector3 origin, Vector3 end)
@@ -217,11 +243,16 @@ namespace ShadowProtocol.Player
 
         private IEnumerator ShowMuzzleFlash()
         {
-            if (muzzleLight != null) muzzleLight.intensity = 4f;
-            if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = true;
+            bool pistolEquipped = sidearm != null && sidearm.gameObject.activeInHierarchy;
+            if (muzzleLight != null) muzzleLight.intensity = pistolEquipped ? 0f : 4f;
+            if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = !pistolEquipped;
+            if (sidearmMuzzleLight != null) sidearmMuzzleLight.intensity = pistolEquipped ? 3f : 0f;
+            if (sidearmFlashRenderer != null) sidearmFlashRenderer.enabled = pistolEquipped;
             yield return new WaitForSeconds(0.05f);
             if (muzzleLight != null) muzzleLight.intensity = 0f;
             if (muzzleFlashRenderer != null) muzzleFlashRenderer.enabled = false;
+            if (sidearmMuzzleLight != null) sidearmMuzzleLight.intensity = 0f;
+            if (sidearmFlashRenderer != null) sidearmFlashRenderer.enabled = false;
             muzzleRoutine = null;
         }
 
