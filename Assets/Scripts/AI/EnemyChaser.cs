@@ -9,7 +9,7 @@ namespace ShadowProtocol.AI
     {
         [Header("Target")]
         [SerializeField] private Transform target;
-        [SerializeField, Min(1f)] private float detectionRange = 22f;
+        [SerializeField, Min(1f)] private float detectionRange = 10f;
         [SerializeField] private Transform[] patrolPoints = new Transform[0];
         [SerializeField, Min(0.1f)] private float waypointReachDistance = 0.7f;
 
