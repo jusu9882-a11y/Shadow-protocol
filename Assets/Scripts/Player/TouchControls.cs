@@ -12,6 +12,7 @@ namespace ShadowProtocol.Player
         private static bool leftHeld;
         private static bool rightHeld;
         public static bool CrouchHeld { get; private set; }
+        public static bool CoverPressed { get; private set; }
 
         public static Vector2 Movement => Vector2.ClampMagnitude(new Vector2(
             (rightHeld ? 1f : 0f) - (leftHeld ? 1f : 0f),
@@ -21,6 +22,7 @@ namespace ShadowProtocol.Player
         {
             ResetMovement();
             CrouchHeld = false;
+            CoverPressed = false;
 
             if (FindObjectOfType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -39,6 +41,8 @@ namespace ShadowProtocol.Player
                 TouchCombatInput.RequestReload, null);
             CreateButton(canvas.transform, "CROUCH", new Vector2(0.70f, 0.09f),
                 () => CrouchHeld = true, () => CrouchHeld = false);
+            CreateButton(canvas.transform, "COVER", new Vector2(0.70f, 0.22f),
+                () => CoverPressed = true, () => CoverPressed = false);
             CreateButton(canvas.transform, "FORWARD", new Vector2(0.13f, 0.19f),
                 () => forwardHeld = true, () => forwardHeld = false);
             CreateButton(canvas.transform, "BACK", new Vector2(0.13f, 0.07f),
@@ -53,6 +57,7 @@ namespace ShadowProtocol.Player
         {
             ResetMovement();
             CrouchHeld = false;
+            CoverPressed = false;
             TouchCombatInput.Reset();
         }
 
