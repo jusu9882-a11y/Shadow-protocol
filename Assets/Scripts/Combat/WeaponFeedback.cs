@@ -15,6 +15,8 @@ namespace ShadowProtocol.Combat
         private Coroutine tracerRoutine;
         private Light muzzleFlash;
         private Coroutine muzzleRoutine;
+        private ParticleSystem impactParticles;
+        private Material impactMaterial;
 
         private void Awake()
         {
@@ -40,9 +42,33 @@ namespace ShadowProtocol.Combat
             tracer.startColor = new Color(1f, 0.82f, 0.35f, 0.9f);
             tracer.endColor = new Color(1f, 0.3f, 0.08f, 0.1f);
             tracer.enabled = false;
+
+            GameObject particleObject = new GameObject("Weapon Impact Particles");
+            particleObject.transform.SetParent(transform, false);
+            impactParticles = particleObject.AddComponent<ParticleSystem>();
+            var main = impactParticles.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = 0.18f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.08f, 0.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 3.2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.025f, 0.065f);
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1f, 0.82f, 0.42f), new Color(1f, 0.28f, 0.08f));
+            main.maxParticles = 24;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = impactParticles.emission;
+            emission.enabled = false;
+            var shape = impactParticles.shape;
+            shape.enabled = false;
+            impactMaterial = new Material(Shader.Find("Universal Render Pipeline/Unlit")
+                ?? Shader.Find("Sprites/Default"));
+            ParticleSystemRenderer particleRenderer = particleObject.GetComponent<ParticleSystemRenderer>();
+            particleRenderer.material = impactMaterial;
+            impactParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         }
 
-        public void PlayShot(Vector3 start, Vector3 end, bool hit)
+        public void PlayShot(Vector3 start, Vector3 end, bool hit, Vector3 surfaceNormal)
         {
             audioSource.pitch = Random.Range(0.94f, 1.06f);
             audioSource.PlayOneShot(shotClip, 0.55f);
@@ -54,18 +80,21 @@ namespace ShadowProtocol.Combat
             if (tracerRoutine != null) StopCoroutine(tracerRoutine);
             tracerRoutine = StartCoroutine(HideTracer());
 
-            if (hit)
+            if (hit && impactParticles != null)
             {
-                GameObject spark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                spark.name = "Bullet Impact";
-                spark.transform.position = end;
-                spark.transform.localScale = Vector3.one * 0.09f;
-                Collider collider = spark.GetComponent<Collider>();
-                if (collider != null) Destroy(collider);
-                Renderer renderer = spark.GetComponent<Renderer>();
-                renderer.material = new Material(Shader.Find("Sprites/Default"));
-                renderer.material.color = new Color(1f, 0.55f, 0.15f);
-                Destroy(spark, impactLifetime);
+                impactParticles.transform.position = end + surfaceNormal * 0.015f;
+                impactParticles.transform.rotation = Quaternion.LookRotation(surfaceNormal);
+                impactParticles.Clear(true);
+                ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams
+                {
+                    position = Vector3.zero,
+                    applyShapeToPosition = true,
+                    startColor = new Color(1f, 0.68f, 0.28f, 1f),
+                    startLifetime = impactLifetime,
+                    startSize = 0.045f
+                };
+                impactParticles.Emit(emit, 7);
+                impactParticles.Play(true);
             }
         }
 
