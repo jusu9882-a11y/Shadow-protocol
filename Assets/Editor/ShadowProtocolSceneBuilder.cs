@@ -99,6 +99,7 @@ namespace ShadowProtocol.Editor
             extractionCollider.size = new Vector3(1f, 4f, 1f);
             ExtractionZone zone = extraction.AddComponent<ExtractionZone>();
             zone.SetMission(mission);
+            mission.SetExtractionTarget(extraction.transform);
 
             GameObject lightObject = new GameObject("Directional Light");
             Light light = lightObject.AddComponent<Light>();
