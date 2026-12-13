@@ -20,6 +20,7 @@ namespace ShadowProtocol.AI
         private Light muzzleFlash;
         private LineRenderer shotTracer;
         private Renderer[] bodyRenderers;
+        private Color[] originalBodyColors;
         private MaterialPropertyBlock propertyBlock;
         private Coroutine flashRoutine;
         private Coroutine tracerRoutine;
@@ -36,6 +37,10 @@ namespace ShadowProtocol.AI
             brain.RangedAttackFired += OnRangedAttack;
             BuildVisualRig();
             bodyRenderers = torso.GetComponentsInChildren<Renderer>();
+            originalBodyColors = new Color[bodyRenderers.Length];
+            for (int i = 0; i < bodyRenderers.Length; i++)
+                originalBodyColors[i] = bodyRenderers[i] != null && bodyRenderers[i].sharedMaterial != null
+                    ? bodyRenderers[i].sharedMaterial.color : Color.white;
             propertyBlock = new MaterialPropertyBlock();
         }
 
