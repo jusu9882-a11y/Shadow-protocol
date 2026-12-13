@@ -27,6 +27,9 @@ namespace ShadowProtocol.Combat
         private int primaryAmmo;
         private int sidearmAmmo;
         private bool sidearmEquipped;
+        private int primaryDamage, primaryAmmoCapacity;
+        private float primaryRange, primaryRoundsPerSecond, primaryReloadDuration;
+        private float primaryHipSpreadDegrees, primaryAimSpreadDegrees;
 
         private WeaponFeedback feedback;
         private float nextShotTime;
@@ -52,6 +55,13 @@ namespace ShadowProtocol.Combat
         {
             ammunition = magazineSize;
             primaryAmmo = magazineSize;
+            primaryAmmoCapacity = magazineSize;
+            primaryDamage = damage;
+            primaryRange = range;
+            primaryRoundsPerSecond = roundsPerSecond;
+            primaryReloadDuration = reloadDuration;
+            primaryHipSpreadDegrees = hipSpreadDegrees;
+            primaryAimSpreadDegrees = aimSpreadDegrees;
             sidearmAmmo = sidearmMagazineSize;
             feedback = GetComponent<WeaponFeedback>();
             if (aimCamera == null) aimCamera = Camera.main;
@@ -187,13 +197,13 @@ namespace ShadowProtocol.Combat
             }
             else
             {
-                damage = 25;
-                range = 80f;
-                roundsPerSecond = 5f;
-                magazineSize = 12;
-                reloadDuration = 1.65f;
-                hipSpreadDegrees = 2.2f;
-                aimSpreadDegrees = 0.45f;
+                damage = primaryDamage;
+                range = primaryRange;
+                roundsPerSecond = primaryRoundsPerSecond;
+                magazineSize = primaryAmmoCapacity;
+                reloadDuration = primaryReloadDuration;
+                hipSpreadDegrees = primaryHipSpreadDegrees;
+                aimSpreadDegrees = primaryAimSpreadDegrees;
                 ammunition = primaryAmmo;
             }
             IsAiming = false;
