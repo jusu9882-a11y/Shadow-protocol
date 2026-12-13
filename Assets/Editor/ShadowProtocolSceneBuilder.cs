@@ -1,0 +1,113 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using ShadowProtocol.AI;
+using ShadowProtocol.Combat;
+using ShadowProtocol.Player;
+
+namespace ShadowProtocol.Editor
+{
+    public static class ShadowProtocolSceneBuilder
+    {
+        private const string ScenePath = "Assets/Scenes/BrokenArrow_Prototype.unity";
+
+        [MenuItem("SHADOW PROTOCOL/Build Broken Arrow Prototype Scene")]
+        public static void BuildPrototypeScene()
+        {
+            EnsureFolder("Assets/Scenes");
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = "Kambara Test Ground";
+            ground.transform.localScale = new Vector3(8f, 1f, 8f);
+            ground.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.22f, 0.27f, 0.22f));
+
+            CreateCover(new Vector3(0f, 0.75f, 7f), new Vector3(5f, 1.5f, 1f));
+            CreateCover(new Vector3(-6f, 0.75f, 12f), new Vector3(1f, 1.5f, 5f));
+            CreateCover(new Vector3(6f, 0.75f, 16f), new Vector3(1f, 1.5f, 5f));
+
+            GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            player.name = "Francis Jusu - Player";
+            player.tag = "Player";
+            player.transform.position = new Vector3(0f, 1f, 0f);
+            Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
+            CharacterController playerController = player.AddComponent<CharacterController>();
+            playerController.height = 2f;
+            playerController.radius = 0.38f;
+            playerController.center = new Vector3(0f, 1f, 0f);
+            player.AddComponent<PlayerMotor>();
+            player.AddComponent<Health>();
+            player.AddComponent<Weapon>();
+            player.AddComponent<TouchControls>();
+
+            GameObject cameraObject = new GameObject("Third Person Camera");
+            cameraObject.tag = "MainCamera";
+            Camera camera = cameraObject.AddComponent<Camera>();
+            camera.fieldOfView = 65f;
+            camera.nearClipPlane = 0.1f;
+            camera.farClipPlane = 250f;
+            cameraObject.AddComponent<AudioListener>();
+            ThirdPersonCamera follow = cameraObject.AddComponent<ThirdPersonCamera>();
+            follow.SetTarget(player.transform);
+            player.GetComponent<PlayerMotor>().SetCamera(cameraObject.transform);
+            player.GetComponent<Weapon>().SetAimCamera(camera);
+
+            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            enemy.name = "Dominion Force - Scout";
+            enemy.transform.position = new Vector3(3f, 1f, 12f);
+            Object.DestroyImmediate(enemy.GetComponent<CapsuleCollider>());
+            CharacterController enemyController = enemy.AddComponent<CharacterController>();
+            enemyController.height = 2f;
+            enemyController.radius = 0.42f;
+            enemyController.center = new Vector3(0f, 1f, 0f);
+            enemy.AddComponent<Health>();
+            EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
+            ai.SetTarget(player.transform);
+            enemy.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.35f, 0.12f, 0.1f));
+
+            GameObject lightObject = new GameObject("Directional Light");
+            Light light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.intensity = 1.1f;
+            lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+
+            RenderSettings.ambientLight = new Color(0.48f, 0.5f, 0.52f);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ScenePath, true)
+            };
+
+            Selection.activeGameObject = player;
+            Debug.Log("SHADOW PROTOCOL: Broken Arrow prototype scene created. Press Play to test movement, camera, shooting, enemy pursuit and Android HUD.");
+        }
+
+        private static void CreateCover(Vector3 position, Vector3 scale)
+        {
+            GameObject cover = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cover.name = "Concrete Cover";
+            cover.transform.position = position;
+            cover.transform.localScale = scale;
+            cover.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.32f, 0.34f, 0.35f));
+        }
+
+        private static Material CreateMaterial(Color color)
+        {
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            Material material = new Material(shader);
+            material.color = color;
+            return material;
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path)) return;
+            string parent = System.IO.Path.GetDirectoryName(path).Replace("\\", "/");
+            string folder = System.IO.Path.GetFileName(path);
+            if (!AssetDatabase.IsValidFolder(parent)) EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, folder);
+        }
+    }
+}
