@@ -53,6 +53,7 @@ namespace ShadowProtocol.Editor
             player.AddComponent<TouchControls>();
             player.AddComponent<ShadowProtocol.MobilePerformanceSettings>();
             MissionObjective mission = player.AddComponent<MissionObjective>();
+            player.AddComponent<MissionBriefing>();
             player.AddComponent<ShadowProtocol.PlayerDeathHandler>();
 
             GameObject cameraObject = new GameObject("Third Person Camera");
@@ -83,6 +84,17 @@ namespace ShadowProtocol.Editor
                     new Color(0.22f, 0.12f, 0.1f), 10f, 1.5f, 0.9f, 1.6f, 13, 20)
             };
             mission.RegisterEnemies(enemyHealths);
+
+            GameObject checkpoint = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            checkpoint.name = "Broken Arrow - Field Checkpoint";
+            checkpoint.transform.position = new Vector3(-2.5f, 0.12f, 10f);
+            checkpoint.transform.localScale = new Vector3(1.5f, 0.12f, 1.5f);
+            checkpoint.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.95f, 0.62f, 0.12f));
+            Object.DestroyImmediate(checkpoint.GetComponent<Collider>());
+            SphereCollider checkpointTrigger = checkpoint.AddComponent<SphereCollider>();
+            checkpointTrigger.isTrigger = true;
+            checkpointTrigger.radius = 1.8f;
+            checkpoint.AddComponent<MissionCheckpoint>();
 
             GameObject extraction = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             extraction.name = "Broken Arrow - Extraction Zone";
