@@ -18,8 +18,7 @@ namespace ShadowProtocol.Missions
         private void OnTriggerEnter(Collider other)
         {
             if (activated || !other.CompareTag(playerTag) || mission == null) return;
-            mission.NotifyExtractionReached();
-            activated = true;
+            activated = mission.NotifyExtractionReached();
         }
 
         public void SetMission(MissionObjective value) => mission = value;
