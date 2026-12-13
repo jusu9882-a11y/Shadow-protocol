@@ -16,6 +16,18 @@ namespace ShadowProtocol.Combat
         [SerializeField, Range(0f, 5f)] private float aimSpreadDegrees = 0.45f;
         [SerializeField, Range(0f, 5f)] private float movementSpreadDegrees = 1.1f;
 
+        [Header("Secondary Weapon")]
+        [SerializeField, Min(1)] private int sidearmDamage = 18;
+        [SerializeField, Min(1f)] private float sidearmRange = 45f;
+        [SerializeField, Min(0.05f)] private float sidearmRoundsPerSecond = 3.5f;
+        [SerializeField, Min(1)] private int sidearmMagazineSize = 8;
+        [SerializeField, Min(0.1f)] private float sidearmReloadDuration = 1.35f;
+        [SerializeField, Range(0f, 8f)] private float sidearmHipSpreadDegrees = 2.8f;
+        [SerializeField, Range(0f, 5f)] private float sidearmAimSpreadDegrees = 0.7f;
+        private int primaryAmmo;
+        private int sidearmAmmo;
+        private bool sidearmEquipped;
+
         private WeaponFeedback feedback;
         private float nextShotTime;
         private float reloadFinishTime;
@@ -25,6 +37,8 @@ namespace ShadowProtocol.Combat
         public event Action<Vector3, Vector3> Fired;
         public event Action<int, int> AmmunitionChanged;
         public event Action<bool> ReloadStateChanged;
+        public event Action<string, int, int> WeaponChanged;
+        public string CurrentWeaponName => sidearmEquipped ? "SIDEARM" : "ASSAULT RIFLE";
 
         public bool IsAiming { get; private set; }
         public bool IsReloading { get; private set; }
@@ -37,6 +51,8 @@ namespace ShadowProtocol.Combat
         private void Awake()
         {
             ammunition = magazineSize;
+            primaryAmmo = magazineSize;
+            sidearmAmmo = sidearmMagazineSize;
             feedback = GetComponent<WeaponFeedback>();
             if (aimCamera == null) aimCamera = Camera.main;
         }
@@ -46,9 +62,18 @@ namespace ShadowProtocol.Combat
             if (IsReloading && Time.time >= reloadFinishTime)
             {
                 ammunition = magazineSize;
+                StoreCurrentAmmo();
                 IsReloading = false;
                 AmmunitionChanged?.Invoke(ammunition, magazineSize);
                 ReloadStateChanged?.Invoke(false);
+            }
+
+            if (Input.GetKeyDown(KeyCode.Alpha1)) EquipWeapon(false);
+            if (Input.GetKeyDown(KeyCode.Alpha2)) EquipWeapon(true);
+            if (TouchCombatInput.SwitchWeaponPressed)
+            {
+                TouchCombatInput.ConsumeWeaponSwitch();
+                EquipWeapon(!sidearmEquipped);
             }
 
             IsAiming = !IsReloading && (Input.GetMouseButton(1) || TouchCombatInput.AimHeld);
@@ -104,6 +129,7 @@ namespace ShadowProtocol.Combat
             if (feedback != null) feedback.PlayShot(ray.origin, end, didHit, impactNormal);
             Fired?.Invoke(ray.origin, end);
             ShotResolved?.Invoke(hitTarget);
+            StoreCurrentAmmo();
             if (ammunition == 0) Reload();
         }
 
@@ -135,6 +161,45 @@ namespace ShadowProtocol.Combat
             IsReloading = false;
             IsAiming = false;
             TouchCombatInput.Reset();
+        }
+
+        private void StoreCurrentAmmo()
+        {
+            if (sidearmEquipped) sidearmAmmo = ammunition;
+            else primaryAmmo = ammunition;
+        }
+
+        public void EquipWeapon(bool useSidearm)
+        {
+            if (sidearmEquipped == useSidearm || IsReloading) return;
+            StoreCurrentAmmo();
+            sidearmEquipped = useSidearm;
+            if (sidearmEquipped)
+            {
+                damage = sidearmDamage;
+                range = sidearmRange;
+                roundsPerSecond = sidearmRoundsPerSecond;
+                magazineSize = sidearmMagazineSize;
+                reloadDuration = sidearmReloadDuration;
+                hipSpreadDegrees = sidearmHipSpreadDegrees;
+                aimSpreadDegrees = sidearmAimSpreadDegrees;
+                ammunition = sidearmAmmo;
+            }
+            else
+            {
+                damage = 25;
+                range = 80f;
+                roundsPerSecond = 5f;
+                magazineSize = 12;
+                reloadDuration = 1.65f;
+                hipSpreadDegrees = 2.2f;
+                aimSpreadDegrees = 0.45f;
+                ammunition = primaryAmmo;
+            }
+            IsAiming = false;
+            nextShotTime = Time.time + 0.2f;
+            AmmunitionChanged?.Invoke(ammunition, magazineSize);
+            WeaponChanged?.Invoke(CurrentWeaponName, ammunition, magazineSize);
         }
 
         public void SetAimCamera(Camera value) => aimCamera = value;
