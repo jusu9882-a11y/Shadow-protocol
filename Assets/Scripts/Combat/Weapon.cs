@@ -11,7 +11,8 @@ namespace ShadowProtocol.Combat
         [SerializeField, Min(1)] private int magazineSize = 12;
         [SerializeField] private LayerMask hitMask = Physics.DefaultRaycastLayers;
 
-        private WeaponFeedback feedback;\n        private float nextShotTime;
+        private WeaponFeedback feedback;
+        private float nextShotTime;
         private int ammunition;
 
         public int Ammunition => ammunition;
