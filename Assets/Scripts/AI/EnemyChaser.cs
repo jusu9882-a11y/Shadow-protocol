@@ -122,6 +122,18 @@ namespace ShadowProtocol.AI
                 return;
             }
 
+            if (CombatState == EnemyCombatState.Flanking && hasTacticalDestination)
+            {
+                if (Vector3.Distance(transform.position, tacticalDestination) > coverArrivalDistance)
+                    MoveToward(tacticalDestination, moveSpeed * 1.1f);
+                else
+                {
+                    hasTacticalDestination = false;
+                    CombatState = EnemyCombatState.Attacking;
+                }
+                return;
+            }
+
             if (Time.time - lastSeenTime > 0.15f && !visible && CombatState != EnemyCombatState.TakingCover)
             {
                 CombatState = EnemyCombatState.Alert;
