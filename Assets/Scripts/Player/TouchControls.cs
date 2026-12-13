@@ -29,6 +29,8 @@ namespace ShadowProtocol.Player
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
 
+            CreateButton(canvas.transform, "AIM", new Vector2(0.87f, 0.40f),
+                () => TouchCombatInput.SetAim(true), () => TouchCombatInput.SetAim(false));
             CreateButton(canvas.transform, "FIRE", new Vector2(0.87f, 0.24f),
                 () => TouchCombatInput.SetFire(true), () => TouchCombatInput.SetFire(false));
             CreateButton(canvas.transform, "RELOAD", new Vector2(0.88f, 0.09f),
