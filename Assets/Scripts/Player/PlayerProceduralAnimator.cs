@@ -13,6 +13,9 @@ namespace ShadowProtocol.Player
         [SerializeField, Min(0f)] private float legSwing = 30f;
         [SerializeField, Min(1f)] private float poseSharpness = 13f;
         [SerializeField, Min(0.01f)] private float recoilDistance = 0.09f;
+        [SerializeField, Min(0f)] private float sprintThreshold = 5.3f;
+        [SerializeField, Min(0.1f)] private float sprintCycleMultiplier = 1.35f;
+        [SerializeField, Min(0f)] private float movementLean = 8f;
 
         private CharacterController controller;
         private Transform torso, head, leftArm, rightArm, leftLeg, rightLeg;
@@ -23,6 +26,7 @@ namespace ShadowProtocol.Player
         private float phase;
         private float recoil;
         private float reloadBlend;
+        private float aimBlend;
         private Coroutine muzzleRoutine;
         private MaterialPropertyBlock propertyBlock;
 
@@ -44,23 +48,33 @@ namespace ShadowProtocol.Player
 
         private void Update()
         {
-            Vector3 horizontal = controller.velocity;
+            Vector3 worldVelocity = controller.velocity;
+            Vector3 horizontal = worldVelocity;
             horizontal.y = 0f;
-            bool moving = horizontal.sqrMagnitude > 0.04f;
-            if (moving) phase += Time.deltaTime * cycleSpeed;
-
+            Vector3 localVelocity = transform.InverseTransformDirection(horizontal);
+            float speed = horizontal.magnitude;
+            bool moving = speed > 0.2f;
+            bool sprinting = moving && speed >= sprintThreshold;
             bool reloading = weapon != null && weapon.IsReloading;
             bool aiming = weapon != null && weapon.IsAiming;
-            float reloadTarget = reloading ? 1f : 0f;
-            reloadBlend = Mathf.MoveTowards(reloadBlend, reloadTarget, Time.deltaTime * 2.8f);
+
+            float cycleMultiplier = sprinting ? sprintCycleMultiplier : 1f;
+            float gait = Mathf.Clamp01(speed / Mathf.Max(0.1f, sprintThreshold));
+            if (moving) phase += Time.deltaTime * cycleSpeed * cycleMultiplier;
+            aimBlend = Mathf.MoveTowards(aimBlend, aiming ? 1f : 0f, Time.deltaTime * 5.5f);
+            reloadBlend = Mathf.MoveTowards(reloadBlend, reloading ? 1f : 0f, Time.deltaTime * 2.8f);
             recoil = Mathf.MoveTowards(recoil, 0f, Time.deltaTime * 3.8f);
 
-            float swing = moving ? Mathf.Sin(phase) * legSwing : 0f;
+            // Sprinting lengthens the stride; aiming deliberately shortens it for
+            // controlled combat movement rather than letting the legs keep a full run cycle.
+            float strideScale = Mathf.Lerp(0.55f, sprinting ? 1.2f : 1f, gait);
+            strideScale *= Mathf.Lerp(1f, 0.48f, aimBlend);
+            float swing = moving ? Mathf.Sin(phase) * legSwing * strideScale : 0f;
             leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
             rightLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
 
-            // The support arm reaches across the chest to the handguard; the firing arm
-            // follows the pistol grip. Both poses blend smoothly into the reload action.
+            // Arms stay in the weapon-ready pose while moving and blend independently
+            // into reload, avoiding the old walk-arm swing during aimed strafing.
             Quaternion leftWalk = Quaternion.Euler(-swing * 0.35f, 0f, -swing * 0.12f);
             Quaternion rightWalk = Quaternion.Euler(-swing * 0.35f, 0f, swing * 0.12f);
             Quaternion leftAim = Quaternion.Euler(-34f, -12f, -18f);
@@ -68,23 +82,32 @@ namespace ShadowProtocol.Player
             Quaternion leftReload = Quaternion.Euler(-18f, -42f, -52f);
             Quaternion rightReload = Quaternion.Euler(-48f, 24f, 34f);
 
-            Quaternion leftTarget = aiming ? Quaternion.Slerp(leftAim, leftReload, reloadBlend) : leftWalk;
-            Quaternion rightTarget = aiming ? Quaternion.Slerp(rightAim, rightReload, reloadBlend) : rightWalk;
+            Quaternion leftCombat = Quaternion.Slerp(leftWalk, leftAim, aimBlend);
+            Quaternion rightCombat = Quaternion.Slerp(rightWalk, rightAim, aimBlend);
+            Quaternion leftTarget = Quaternion.Slerp(leftCombat, leftReload, reloadBlend);
+            Quaternion rightTarget = Quaternion.Slerp(rightCombat, rightReload, reloadBlend);
             float blend = 1f - Mathf.Exp(-poseSharpness * Time.deltaTime);
             leftArm.localRotation = Quaternion.Slerp(leftArm.localRotation, leftTarget, blend);
             rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation, rightTarget, blend);
 
-            torso.localPosition = new Vector3(0f,
-                (moving ? Mathf.Abs(Mathf.Sin(phase * 2f)) * 0.025f : 0f) - recoil * 0.12f, 0f);
-            torso.localRotation = Quaternion.Slerp(torso.localRotation,
-                Quaternion.Euler(aiming ? 3f : 0f, 0f, 0f), blend);
+            float lateralLean = -localVelocity.x / Mathf.Max(0.1f, sprintThreshold) * movementLean;
+            float forwardLean = -Mathf.Clamp01(localVelocity.z / Mathf.Max(0.1f, sprintThreshold)) *
+                (sprinting ? movementLean * 1.35f : movementLean * 0.45f);
+            float gaitBob = moving ? Mathf.Abs(Mathf.Sin(phase * 2f)) * (sprinting ? 0.045f : 0.025f) : 0f;
+            torso.localPosition = new Vector3(0f, gaitBob - recoil * 0.12f, 0f);
+            Quaternion torsoTarget = Quaternion.Euler(
+                Mathf.Lerp(forwardLean, 3f, aimBlend), 0f, lateralLean * (1f - aimBlend * 0.35f));
+            torso.localRotation = Quaternion.Slerp(torso.localRotation, torsoTarget, blend);
             head.localRotation = Quaternion.Slerp(head.localRotation,
-                Quaternion.Euler(aiming ? -3f : 0f, 0f, 0f), blend);
+                Quaternion.Euler(-aimBlend * 3f, 0f, -lateralLean * 0.25f), blend);
 
             if (rifle != null)
             {
                 Vector3 rest = new Vector3(0.22f, 0.12f, 0.4f);
-                rifle.localPosition = Vector3.Lerp(rest, rest + Vector3.back * recoilDistance, Mathf.Clamp01(recoil));
+                Vector3 sprintRest = rest + new Vector3(0f, -0.07f, -0.08f);
+                Vector3 carry = Vector3.Lerp(rest, sprintRest, sprinting && aimBlend < 0.1f ? 1f : 0f);
+                rifle.localPosition = Vector3.Lerp(carry, carry + Vector3.back * recoilDistance,
+                    Mathf.Clamp01(recoil));
                 rifle.localRotation = Quaternion.Euler(-recoil * 8f, 0f, 0f);
             }
 
