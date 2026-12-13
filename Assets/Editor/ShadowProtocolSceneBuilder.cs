@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 using ShadowProtocol.AI;
 using ShadowProtocol.Combat;
 using ShadowProtocol.Player;
+using ShadowProtocol.Missions;
 
 namespace ShadowProtocol.Editor
 {
@@ -37,10 +38,11 @@ namespace ShadowProtocol.Editor
             playerController.radius = 0.38f;
             playerController.center = Vector3.zero;
             player.AddComponent<PlayerMotor>();
-            player.AddComponent<Health>();
-            player.AddComponent<Weapon>();
+            Health playerHealth = player.AddComponent<Health>();
+            Weapon playerWeapon = player.AddComponent<Weapon>();
             player.AddComponent<TouchControls>();
             player.AddComponent<ShadowProtocol.MobilePerformanceSettings>();
+            MissionObjective mission = player.AddComponent<MissionObjective>();
 
             GameObject cameraObject = new GameObject("Third Person Camera");
             cameraObject.tag = "MainCamera";
@@ -52,7 +54,7 @@ namespace ShadowProtocol.Editor
             ThirdPersonCamera follow = cameraObject.AddComponent<ThirdPersonCamera>();
             follow.SetTarget(player.transform);
             player.GetComponent<PlayerMotor>().SetCamera(cameraObject.transform);
-            player.GetComponent<Weapon>().SetAimCamera(camera);
+            playerWeapon.SetAimCamera(camera);
 
             GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             enemy.name = "Dominion Force - Scout";
@@ -62,10 +64,21 @@ namespace ShadowProtocol.Editor
             enemyController.height = 2f;
             enemyController.radius = 0.42f;
             enemyController.center = Vector3.zero;
-            enemy.AddComponent<Health>();
+            Health enemyHealth = enemy.AddComponent<Health>();
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
             ai.SetTarget(player.transform);
             enemy.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.35f, 0.12f, 0.1f));
+            mission.RegisterEnemies(new[] { enemyHealth });
+
+            GameObject extraction = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            extraction.name = "Broken Arrow - Extraction Zone";
+            extraction.transform.position = new Vector3(0f, 0.15f, 25f);
+            extraction.transform.localScale = new Vector3(3f, 0.15f, 3f);
+            extraction.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.12f, 0.48f, 0.3f));
+            Collider extractionCollider = extraction.GetComponent<Collider>();
+            extractionCollider.isTrigger = true;
+            ExtractionZone zone = extraction.AddComponent<ExtractionZone>();
+            zone.SetMission(mission);
 
             GameObject lightObject = new GameObject("Directional Light");
             Light light = lightObject.AddComponent<Light>();
@@ -81,7 +94,7 @@ namespace ShadowProtocol.Editor
             };
 
             Selection.activeGameObject = player;
-            Debug.Log("SHADOW PROTOCOL: Broken Arrow prototype scene created. Press Play to test movement, camera, shooting, enemy pursuit and Android HUD.");
+            Debug.Log("SHADOW PROTOCOL: Broken Arrow mission scene created. Eliminate the scout, then reach the green extraction zone.");
         }
 
         private static void CreateCover(Vector3 position, Vector3 scale)
