@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using ShadowProtocol.Combat;
 using ShadowProtocol.Player;
+using ShadowProtocol.Missions;
 
 namespace ShadowProtocol
 {
@@ -15,6 +16,7 @@ namespace ShadowProtocol
         private GUIStyle headingStyle;
         private GUIStyle messageStyle;
         private GUIStyle buttonStyle;
+        private CharacterController characterController;
 
         public bool IsDead => isDead;
 
@@ -23,6 +25,7 @@ namespace ShadowProtocol
             health = GetComponent<Health>();
             if (playerMotor == null) playerMotor = GetComponent<PlayerMotor>();
             if (weapon == null) weapon = GetComponent<Weapon>();
+            characterController = GetComponent<CharacterController>();
             health.Died += HandleDeath;
         }
 
@@ -54,7 +57,8 @@ namespace ShadowProtocol
             GUILayout.BeginArea(new Rect(panel.x + 24f, panel.y + 24f, panel.width - 48f, panel.height - 48f));
             GUILayout.Label("YOU WERE ELIMINATED", headingStyle);
             GUILayout.Space(10f);
-            GUILayout.Label("The operation has failed. Regroup and try again.", messageStyle);
+            bool hasCheckpoint = MissionCheckpoint.TryGetCheckpoint(SceneManager.GetActiveScene().name, out _, out _);
+            GUILayout.Label(hasCheckpoint ? "Checkpoint secured. Redeploy and continue the operation." : "The operation has failed. Regroup and try again.", messageStyle);
             GUILayout.FlexibleSpace();
             if (GUILayout.Button("RESTART MISSION", buttonStyle, GUILayout.Height(54f)))
             {
@@ -63,6 +67,23 @@ namespace ShadowProtocol
                 SceneManager.LoadScene(activeScene.name);
             }
             GUILayout.EndArea();
+        }
+
+        private void RedeployAtCheckpoint()
+        {
+            if (!MissionCheckpoint.TryGetCheckpoint(SceneManager.GetActiveScene().name,
+                out Vector3 position, out Quaternion rotation))
+                return;
+
+            Time.timeScale = 1f;
+            if (characterController != null) characterController.enabled = false;
+            transform.SetPositionAndRotation(position, rotation);
+            health.ResetHealth();
+            if (weapon != null) weapon.ResetWeapon();
+            if (characterController != null) characterController.enabled = true;
+            if (playerMotor != null) playerMotor.enabled = true;
+            if (weapon != null) weapon.enabled = true;
+            isDead = false;
         }
 
         private void EnsureStyles()
