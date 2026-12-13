@@ -60,11 +60,17 @@ namespace ShadowProtocol
             bool hasCheckpoint = MissionCheckpoint.TryGetCheckpoint(SceneManager.GetActiveScene().name, out _, out _);
             GUILayout.Label(hasCheckpoint ? "Checkpoint secured. Redeploy and continue the operation." : "The operation has failed. Regroup and try again.", messageStyle);
             GUILayout.FlexibleSpace();
-            if (GUILayout.Button("RESTART MISSION", buttonStyle, GUILayout.Height(54f)))
+            string actionLabel = hasCheckpoint ? "REDEPLOY AT CHECKPOINT" : "RESTART MISSION";
+            if (GUILayout.Button(actionLabel, buttonStyle, GUILayout.Height(54f)))
             {
-                Time.timeScale = 1f;
-                Scene activeScene = SceneManager.GetActiveScene();
-                SceneManager.LoadScene(activeScene.name);
+                if (hasCheckpoint)
+                    RedeployAtCheckpoint();
+                else
+                {
+                    Time.timeScale = 1f;
+                    Scene activeScene = SceneManager.GetActiveScene();
+                    SceneManager.LoadScene(activeScene.name);
+                }
             }
             GUILayout.EndArea();
         }
