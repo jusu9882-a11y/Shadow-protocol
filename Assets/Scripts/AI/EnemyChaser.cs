@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using ShadowProtocol.Combat;
 
@@ -32,10 +33,12 @@ namespace ShadowProtocol.AI
         private float nextAttack;
         private float verticalVelocity;
         private int patrolIndex;
+        private float attackAnimationUntil;
+
         public bool IsMoving { get; private set; }
         public bool IsAiming { get; private set; }
         public bool IsAttacking { get; private set; }
-        private float attackAnimationUntil;
+        public event Action<Vector3> RangedAttackFired;
 
         private void Awake()
         {
@@ -77,7 +80,7 @@ namespace ShadowProtocol.AI
 
             if (distance <= meleeAttackRange)
             {
-                TryAttack(meleeDamage);
+                TryAttack(meleeDamage, false);
                 return;
             }
 
@@ -86,7 +89,7 @@ namespace ShadowProtocol.AI
                 if (HasLineOfSight())
                 {
                     IsAiming = true;
-                    TryAttack(rangedDamage);
+                    TryAttack(rangedDamage, true);
                 }
                 return;
             }
@@ -97,7 +100,6 @@ namespace ShadowProtocol.AI
         private void Patrol()
         {
             if (patrolPoints == null || patrolPoints.Length == 0) return;
-
             Transform waypoint = patrolPoints[patrolIndex];
             if (waypoint == null) return;
 
@@ -141,7 +143,7 @@ namespace ShadowProtocol.AI
 
             RaycastHit[] hits = Physics.RaycastAll(origin, direction / distance,
                 distance, lineOfSightMask, QueryTriggerInteraction.Ignore);
-            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
             foreach (RaycastHit hit in hits)
             {
                 if (hit.transform == transform || hit.transform.IsChildOf(transform))
@@ -151,16 +153,20 @@ namespace ShadowProtocol.AI
             return true;
         }
 
-        private void TryAttack(int damage)
+        private void TryAttack(int damage, bool ranged)
         {
             if (Time.time < nextAttack || target == null) return;
             nextAttack = Time.time + attackInterval;
             attackAnimationUntil = Time.time + 0.24f;
             IsAttacking = true;
 
+            Vector3 targetPoint = target.position + Vector3.up * 1f;
             Health targetHealth = target.GetComponentInParent<Health>();
             if (targetHealth != null)
                 targetHealth.ApplyDamage(damage);
+
+            if (ranged)
+                RangedAttackFired?.Invoke(targetPoint);
         }
 
         public void SetTarget(Transform value) => target = value;
