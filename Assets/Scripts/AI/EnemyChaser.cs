@@ -89,7 +89,6 @@ namespace ShadowProtocol.AI
             {
                 lastSeenTime = Time.time;
                 lastKnownTargetPosition = target.position;
-                hasTacticalDestination = false;
                 if (CombatState == EnemyCombatState.Patrol)
                     CombatState = EnemyCombatState.Alert;
             }
@@ -194,7 +193,7 @@ namespace ShadowProtocol.AI
 
                 Vector3 origin = candidate + Vector3.up * 1.2f;
                 Vector3 ray = targetPoint - origin;
-                if (Physics.Raycast(origin, ray.normalized, ray.magnitude, lineOfSightMask, QueryTriggerInteraction.Ignore))
+                if (HasBlockingCover(origin, ray))
                 {
                     float distance = (candidate - transform.position).sqrMagnitude;
                     if (distance < bestDistance)
@@ -210,6 +209,20 @@ namespace ShadowProtocol.AI
             tacticalDestination = best;
             hasTacticalDestination = true;
             return true;
+        }
+
+        private bool HasBlockingCover(Vector3 origin, Vector3 ray)
+        {
+            RaycastHit[] hits = Physics.RaycastAll(origin, ray.normalized, ray.magnitude,
+                lineOfSightMask, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.transform == transform || hit.transform.IsChildOf(transform))
+                    continue;
+                return true;
+            }
+            return false;
         }
 
         private void ChooseFlankPosition()
