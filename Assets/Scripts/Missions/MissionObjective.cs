@@ -306,7 +306,9 @@ namespace ShadowProtocol.Missions
             panelTexture = new Texture2D(1, 1);
             panelTexture.SetPixel(0, 0, new Color(0.025f, 0.04f, 0.055f, 0.88f));
             panelTexture.Apply();
-            whiteTexture = Texture2D.whiteTexture;
+            whiteTexture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
+            whiteTexture.SetPixel(0, 0, Color.white);
+            whiteTexture.Apply();
 
             panelStyle = new GUIStyle(GUI.skin.box)
             {
