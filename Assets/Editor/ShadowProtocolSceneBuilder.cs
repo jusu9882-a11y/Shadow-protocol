@@ -35,7 +35,7 @@ namespace ShadowProtocol.Editor
             CharacterController playerController = player.AddComponent<CharacterController>();
             playerController.height = 2f;
             playerController.radius = 0.38f;
-            playerController.center = new Vector3(0f, 1f, 0f);
+            playerController.center = Vector3.zero;
             player.AddComponent<PlayerMotor>();
             player.AddComponent<Health>();
             player.AddComponent<Weapon>();
@@ -60,7 +60,7 @@ namespace ShadowProtocol.Editor
             CharacterController enemyController = enemy.AddComponent<CharacterController>();
             enemyController.height = 2f;
             enemyController.radius = 0.42f;
-            enemyController.center = new Vector3(0f, 1f, 0f);
+            enemyController.center = Vector3.zero;
             enemy.AddComponent<Health>();
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
             ai.SetTarget(player.transform);
