@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using ShadowProtocol.Combat;
 
 namespace ShadowProtocol.Missions
@@ -24,6 +25,8 @@ namespace ShadowProtocol.Missions
         private GUIStyle smallStyle;
         private GUIStyle completeStyle;
         private GUIStyle panelStyle;
+        private GUIStyle completionButtonStyle;
+        private float completionStartedAt = -1f;
         private Texture2D panelTexture;
         private Texture2D whiteTexture;
         private float hitMarkerUntil;
@@ -54,6 +57,7 @@ namespace ShadowProtocol.Missions
                 if (enemy != null) enemy.Died -= HandleEnemyDied;
             if (panelTexture != null) Destroy(panelTexture);
             if (whiteTexture != null) Destroy(whiteTexture);
+            if (missionComplete) Time.timeScale = 1f;
         }
 
         public void RegisterEnemies(Health[] missionEnemies)
@@ -100,7 +104,12 @@ namespace ShadowProtocol.Missions
 
         private void CheckMissionState()
         {
-            if (remainingEnemies == 0 && extractionReached) missionComplete = true;
+            if (remainingEnemies == 0 && extractionReached && !missionComplete)
+            {
+                missionComplete = true;
+                completionStartedAt = Time.unscaledTime;
+                Time.timeScale = 0f;
+            }
         }
 
         private void OnGUI()
@@ -118,6 +127,7 @@ namespace ShadowProtocol.Missions
             DrawCombatStatus(logicalWidth, logicalHeight);
             DrawReticle(logicalWidth, logicalHeight);
             DrawDamageFeedback(logicalWidth, logicalHeight);
+            DrawMissionCompletion(logicalWidth, logicalHeight);
 
             GUI.matrix = previousMatrix;
         }
@@ -146,6 +156,52 @@ namespace ShadowProtocol.Missions
                 GUILayout.Label((extractionReached ? "✓  " : "◯  ") + second, bodyStyle);
             }
             GUILayout.EndArea();
+        }
+
+
+        private void DrawMissionCompletion(float width, float height)
+        {
+            if (!missionComplete) return;
+
+            float elapsed = Mathf.Max(0f, Time.unscaledTime - completionStartedAt);
+            float fade = Mathf.Clamp01(elapsed / 1.2f);
+            Color previous = GUI.color;
+            GUI.color = new Color(0.015f, 0.025f, 0.035f, 0.88f * fade);
+            GUI.DrawTexture(new Rect(0f, 0f, width, height), whiteTexture);
+            GUI.color = previous;
+
+            float panelWidth = Mathf.Min(560f, width - 36f);
+            float panelHeight = 250f;
+            Rect panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f,
+                panelWidth, panelHeight);
+            GUI.Box(panel, GUIContent.none, panelStyle);
+
+            GUIStyle heading = new GUIStyle(completeStyle)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(width / 30f), 25, 42)
+            };
+            GUIStyle detail = new GUIStyle(bodyStyle)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = Mathf.Clamp(Mathf.RoundToInt(width / 75f), 15, 21)
+            };
+
+            GUILayout.BeginArea(new Rect(panel.x + 24f, panel.y + 28f, panel.width - 48f, panel.height - 56f));
+            GUILayout.FlexibleSpace();
+            GUILayout.Label("OPERATION SECURED", heading, GUILayout.Height(58f));
+            GUILayout.Label("BROKEN ARROW", detail, GUILayout.Height(32f));
+            GUILayout.Label("Dominion Force neutralised. Extraction confirmed.", detail, GUILayout.Height(42f));
+            GUILayout.FlexibleSpace();
+            GUI.enabled = elapsed >= 1.2f;
+            if (GUILayout.Button("REPLAY OPERATION", completionButtonStyle, GUILayout.Height(48f)))
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+            GUI.enabled = true;
+            GUILayout.EndArea();
+            GUI.color = previous;
         }
 
         private void DrawEnemyIndicators(float width, float height)
@@ -275,6 +331,11 @@ namespace ShadowProtocol.Missions
                 fontStyle = FontStyle.Bold,
                 alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = Color.white }
+            };
+            completionButtonStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = 18,
+                fontStyle = FontStyle.Bold
             };
             completeStyle = new GUIStyle(bodyStyle)
             {
