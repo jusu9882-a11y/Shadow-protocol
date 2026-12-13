@@ -40,6 +40,8 @@ namespace ShadowProtocol.Missions
         private float hitMarkerUntil;
         private float damageFlashUntil;
         private int previousHealth;
+        private bool isPaused;
+        private PlayerMotor playerMotor;
 
         public bool IsComplete => missionComplete;
         public int RemainingEnemies => remainingEnemies;
@@ -47,6 +49,7 @@ namespace ShadowProtocol.Missions
         private void Awake()
         {
             if (playerHealth == null) playerHealth = GetComponent<Health>();
+            playerMotor = GetComponent<PlayerMotor>();
             if (playerWeapon == null) playerWeapon = GetComponent<Weapon>();
             gameplayCamera = Camera.main;
             if (gameplayCamera != null)
@@ -67,7 +70,12 @@ namespace ShadowProtocol.Missions
                 if (enemy != null) enemy.Died -= HandleEnemyDied;
             if (panelTexture != null) Destroy(panelTexture);
             if (whiteTexture != null) Destroy(whiteTexture);
-            if (missionComplete) Time.timeScale = 1f;
+            if (missionComplete || isPaused) Time.timeScale = 1f;
+            if (isPaused)
+            {
+                if (playerMotor != null) playerMotor.enabled = true;
+                if (playerWeapon != null) playerWeapon.enabled = true;
+            }
             if (followCamera != null) followCamera.enabled = true;
         }
 
@@ -142,6 +150,12 @@ namespace ShadowProtocol.Missions
 
         private void Update()
         {
+            if (!missionComplete && Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (isPaused) ResumeGame();
+                else PauseGame();
+            }
+            if (isPaused) return;
             if (!missionComplete || gameplayCamera == null || completionFocus == null) return;
 
             float elapsed = Mathf.Clamp(Time.unscaledTime - completionStartedAt, 0f, CompletionCinematicDuration);
@@ -170,6 +184,7 @@ namespace ShadowProtocol.Missions
             DrawCombatStatus(logicalWidth, logicalHeight);
             DrawReticle(logicalWidth, logicalHeight);
             DrawDamageFeedback(logicalWidth, logicalHeight);
+            DrawPauseControls(logicalWidth, logicalHeight);
             DrawMissionCompletion(logicalWidth, logicalHeight);
 
             GUI.matrix = previousMatrix;
@@ -201,6 +216,62 @@ namespace ShadowProtocol.Missions
             GUILayout.EndArea();
         }
 
+
+        private void PauseGame()
+        {
+            if (missionComplete || isPaused) return;
+            isPaused = true;
+            Time.timeScale = 0f;
+            if (playerMotor != null) playerMotor.enabled = false;
+            if (playerWeapon != null) playerWeapon.enabled = false;
+            if (followCamera != null) followCamera.enabled = false;
+        }
+
+        private void ResumeGame()
+        {
+            if (!isPaused) return;
+            isPaused = false;
+            Time.timeScale = 1f;
+            if (playerMotor != null) playerMotor.enabled = true;
+            if (playerWeapon != null) playerWeapon.enabled = true;
+            if (followCamera != null) followCamera.enabled = true;
+        }
+
+        private void DrawPauseControls(float width, float height)
+        {
+            if (missionComplete) return;
+
+            Rect pauseButton = new Rect(width - 104f, 102f, 88f, 34f);
+            if (!isPaused)
+            {
+                if (GUI.Button(pauseButton, "PAUSE", completionButtonStyle))
+                    PauseGame();
+                return;
+            }
+
+            Color previous = GUI.color;
+            GUI.color = new Color(0.005f, 0.012f, 0.02f, 0.88f);
+            GUI.DrawTexture(new Rect(0f, 0f, width, height), whiteTexture);
+            GUI.color = previous;
+
+            float panelWidth = Mathf.Min(420f, width - 36f);
+            float panelHeight = 230f;
+            Rect panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f,
+                panelWidth, panelHeight);
+            GUI.Box(panel, GUIContent.none, panelStyle);
+            GUILayout.BeginArea(new Rect(panel.x + 28f, panel.y + 22f, panel.width - 56f, panel.height - 44f));
+            GUILayout.Label("OPERATION PAUSED", completeStyle, GUILayout.Height(42f));
+            GUILayout.Space(12f);
+            if (GUILayout.Button("RESUME", completionButtonStyle, GUILayout.Height(48f)))
+                ResumeGame();
+            GUILayout.Space(8f);
+            if (GUILayout.Button("RESTART CHECKPOINT", completionButtonStyle, GUILayout.Height(42f)))
+            {
+                Time.timeScale = 1f;
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            }
+            GUILayout.EndArea();
+        }
 
         private void DrawMissionCompletion(float width, float height)
         {
