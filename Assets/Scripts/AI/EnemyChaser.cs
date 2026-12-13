@@ -22,6 +22,9 @@ namespace ShadowProtocol.AI
         [SerializeField, Min(0f)] private float patrolSpeed = 1.3f;
         [SerializeField, Min(0f)] private float rotationSpeed = 360f;
         [SerializeField] private float gravity = -18f;
+        [SerializeField, Min(0.2f)] private float obstacleProbeDistance = 1.35f;
+        [SerializeField, Min(0.1f)] private float obstacleProbeRadius = 0.32f;
+        [SerializeField, Range(15f, 170f)] private float steeringAngle = 65f;
 
         [Header("Combat")]
         [SerializeField, Min(0f)] private float rangedAttackRange = 9f;
@@ -192,6 +195,7 @@ namespace ShadowProtocol.AI
             offset.y = 0f;
             if (offset.sqrMagnitude <= 0.04f) return;
             Vector3 direction = offset.normalized;
+            direction = FindNavigableDirection(direction);
             Face(direction);
             Move(direction, speed);
         }
@@ -271,9 +275,51 @@ namespace ShadowProtocol.AI
                 return;
             }
 
-            Vector3 direction = offset.normalized;
+            Vector3 direction = FindNavigableDirection(offset.normalized);
             Face(direction);
             Move(direction, patrolSpeed);
+        }
+
+        private Vector3 FindNavigableDirection(Vector3 desiredDirection)
+        {
+            desiredDirection.y = 0f;
+            if (desiredDirection.sqrMagnitude < 0.001f) return Vector3.zero;
+            desiredDirection.Normalize();
+
+            Vector3 origin = transform.position + Vector3.up * Mathf.Max(0.35f, controller.radius);
+            if (!IsPathBlocked(origin, desiredDirection))
+                return desiredDirection;
+
+            Vector3 bestDirection = Vector3.zero;
+            float bestScore = float.NegativeInfinity;
+            float[] angles = { steeringAngle, -steeringAngle, steeringAngle * 1.55f,
+                -steeringAngle * 1.55f, 150f, -150f, 180f };
+            foreach (float angle in angles)
+            {
+                Vector3 candidate = Quaternion.AngleAxis(angle, Vector3.up) * desiredDirection;
+                if (IsPathBlocked(origin, candidate)) continue;
+
+                float score = Vector3.Dot(candidate, desiredDirection);
+                Vector3 sideProbe = Quaternion.AngleAxis(angle > 0f ? 25f : -25f,
+                    Vector3.up) * candidate;
+                if (!IsPathBlocked(origin, sideProbe)) score += 0.12f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestDirection = candidate;
+                }
+            }
+
+            return bestDirection.sqrMagnitude > 0.001f ? bestDirection : Vector3.zero;
+        }
+
+        private bool IsPathBlocked(Vector3 origin, Vector3 direction)
+        {
+            float radius = Mathf.Min(obstacleProbeRadius, Mathf.Max(0.1f, controller.radius * 0.85f));
+            return Physics.SphereCast(origin, radius, direction, out RaycastHit hit,
+                obstacleProbeDistance, lineOfSightMask, QueryTriggerInteraction.Ignore)
+                && hit.transform != transform && !hit.transform.IsChildOf(transform)
+                && (target == null || (hit.transform != target && !hit.transform.IsChildOf(target)));
         }
 
         private void Move(Vector3 direction, float speed)
