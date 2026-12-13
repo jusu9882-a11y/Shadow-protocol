@@ -163,6 +163,8 @@ namespace ShadowProtocol.Combat
 
         public void ResetWeapon()
         {
+            primaryAmmo = primaryAmmoCapacity;
+            sidearmAmmo = sidearmMagazineSize;
             ammunition = magazineSize;
             AmmunitionChanged?.Invoke(ammunition, magazineSize);
             if (IsReloading) ReloadStateChanged?.Invoke(false);
