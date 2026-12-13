@@ -25,6 +25,8 @@ namespace ShadowProtocol.Player
 
         private void Start()
         {
+            attachedCamera = GetComponent<Camera>();
+            if (attachedCamera != null) attachedCamera.fieldOfView = normalFieldOfView;
             if (target != null)
             {
                 yaw = target.eulerAngles.y;
@@ -42,9 +44,14 @@ namespace ShadowProtocol.Player
             }
 
             ReadLookInput();
+            bool aiming = Input.GetMouseButton(1) || TouchCombatInput.AimHeld;
+            float aimBlend = 1f - Mathf.Exp(-aimTransitionSharpness * Time.deltaTime);
+            Vector3 cameraOffset = aiming ? aimingOffset : offset;
             Quaternion orbit = Quaternion.Euler(pitch, yaw, 0f);
-            Vector3 desired = target.position + orbit * offset;
+            Vector3 desired = target.position + orbit * cameraOffset;
             float blend = 1f - Mathf.Exp(-followSharpness * Time.deltaTime);
+            if (attachedCamera != null)
+                attachedCamera.fieldOfView = Mathf.Lerp(attachedCamera.fieldOfView, aiming ? aimingFieldOfView : normalFieldOfView, aimBlend);
             transform.position = Vector3.Lerp(transform.position, desired, blend);
 
             Vector3 lookPoint = target.position + Vector3.up * lookHeight;
