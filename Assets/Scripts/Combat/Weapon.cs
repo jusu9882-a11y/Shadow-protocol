@@ -167,16 +167,27 @@ namespace ShadowProtocol.Combat
 
         public void ResetWeapon()
         {
+            if (IsReloading) ReloadStateChanged?.Invoke(false);
+
+            sidearmEquipped = false;
+            damage = primaryDamage;
+            range = primaryRange;
+            roundsPerSecond = primaryRoundsPerSecond;
+            magazineSize = primaryAmmoCapacity;
+            reloadDuration = primaryReloadDuration;
+            hipSpreadDegrees = primaryHipSpreadDegrees;
+            aimSpreadDegrees = primaryAimSpreadDegrees;
+
             primaryAmmo = primaryAmmoCapacity;
             sidearmAmmo = sidearmMagazineSize;
-            ammunition = magazineSize;
-            AmmunitionChanged?.Invoke(ammunition, magazineSize);
-            WeaponChanged?.Invoke(CurrentWeaponName, ammunition, magazineSize);
-            if (IsReloading) ReloadStateChanged?.Invoke(false);
-            nextShotTime = 0f;
-            reloadFinishTime = 0f;
+            ammunition = primaryAmmo;
             IsReloading = false;
             IsAiming = false;
+            nextShotTime = 0f;
+            reloadFinishTime = 0f;
+
+            AmmunitionChanged?.Invoke(ammunition, magazineSize);
+            WeaponChanged?.Invoke(CurrentWeaponName, ammunition, magazineSize);
             TouchCombatInput.Reset();
         }
 
