@@ -157,8 +157,11 @@ namespace ShadowProtocol.Combat
 
         private void OnDisable()
         {
+            bool cancelledReload = IsReloading;
             IsReloading = false;
             IsAiming = false;
+            reloadFinishTime = 0f;
+            if (cancelledReload) ReloadStateChanged?.Invoke(false);
         }
 
         public void ResetWeapon()
