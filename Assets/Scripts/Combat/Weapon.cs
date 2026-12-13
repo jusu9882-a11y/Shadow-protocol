@@ -12,6 +12,7 @@ namespace ShadowProtocol.Combat
         [SerializeField] private LayerMask hitMask = Physics.DefaultRaycastLayers;
 
         private WeaponFeedback feedback;
+        public bool IsAiming { get; private set; }
         private float nextShotTime;
         private int ammunition;
 
@@ -21,11 +22,13 @@ namespace ShadowProtocol.Combat
         private void Awake()
         {
             ammunition = magazineSize;
+            feedback = GetComponent<WeaponFeedback>();
             if (aimCamera == null) aimCamera = Camera.main;
         }
 
         private void Update()
         {
+            IsAiming = Input.GetMouseButton(1) || TouchCombatInput.FireHeld;
             if (Input.GetMouseButton(0) || TouchCombatInput.FireHeld)
                 TryFire();
             if (Input.GetKeyDown(KeyCode.R) || TouchCombatInput.ReloadPressed)
@@ -41,11 +44,15 @@ namespace ShadowProtocol.Combat
             ammunition--;
 
             Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-            if (Physics.Raycast(ray, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore))
+            bool didHit = Physics.Raycast(ray, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore);
+            Vector3 end = didHit ? hit.point : ray.origin + ray.direction * range;
+            if (didHit)
             {
                 Health health = hit.collider.GetComponentInParent<Health>();
-                if (health != null) health.ApplyDamage(damage);
+                if (health != null && health.transform != transform && !health.transform.IsChildOf(transform))
+                    health.ApplyDamage(damage);
             }
+            if (feedback != null) feedback.PlayShot(ray.origin, end, didHit);
         }
 
         public void Reload()
