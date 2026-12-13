@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using ShadowProtocol.Combat;
+using ShadowProtocol.AI;
 using ShadowProtocol.Player;
 
 namespace ShadowProtocol.Missions
@@ -39,6 +40,7 @@ namespace ShadowProtocol.Missions
         private Texture2D whiteTexture;
         private float hitMarkerUntil;
         private float damageFlashUntil;
+        private float incomingFireUntil;
         private int previousHealth;
         private bool isPaused;
         private PlayerMotor playerMotor;
@@ -67,7 +69,12 @@ namespace ShadowProtocol.Missions
             if (playerWeapon != null) playerWeapon.ShotResolved -= HandleShotResolved;
             if (playerHealth != null) playerHealth.HealthChanged -= HandlePlayerHealthChanged;
             foreach (Health enemy in enemies)
-                if (enemy != null) enemy.Died -= HandleEnemyDied;
+            {
+                if (enemy == null) continue;
+                enemy.Died -= HandleEnemyDied;
+                EnemyChaser brain = enemy.GetComponent<EnemyChaser>();
+                if (brain != null) brain.RangedShotTelegraphed -= HandleEnemyShotTelegraphed;
+            }
             if (panelTexture != null) Destroy(panelTexture);
             if (whiteTexture != null) Destroy(whiteTexture);
             if (missionComplete || isPaused) Time.timeScale = 1f;
@@ -82,7 +89,12 @@ namespace ShadowProtocol.Missions
         public void RegisterEnemies(Health[] missionEnemies)
         {
             foreach (Health enemy in enemies)
-                if (enemy != null) enemy.Died -= HandleEnemyDied;
+            {
+                if (enemy == null) continue;
+                enemy.Died -= HandleEnemyDied;
+                EnemyChaser oldBrain = enemy.GetComponent<EnemyChaser>();
+                if (oldBrain != null) oldBrain.RangedShotTelegraphed -= HandleEnemyShotTelegraphed;
+            }
 
             enemies = missionEnemies ?? new Health[0];
             remainingEnemies = 0;
@@ -91,6 +103,8 @@ namespace ShadowProtocol.Missions
                 if (enemy == null || enemy.IsDead) continue;
                 remainingEnemies++;
                 enemy.Died += HandleEnemyDied;
+                EnemyChaser brain = enemy.GetComponent<EnemyChaser>();
+                if (brain != null) brain.RangedShotTelegraphed += HandleEnemyShotTelegraphed;
             }
             CheckMissionState();
         }
@@ -119,6 +133,12 @@ namespace ShadowProtocol.Missions
         {
             if (current < previousHealth) damageFlashUntil = Time.unscaledTime + 0.22f;
             previousHealth = current;
+        }
+
+        private void HandleEnemyShotTelegraphed(float windup)
+        {
+            if (!missionComplete && !isPaused)
+                incomingFireUntil = Mathf.Max(incomingFireUntil, Time.unscaledTime + Mathf.Max(0.05f, windup));
         }
 
         private void HandleEnemyDied()
@@ -184,6 +204,7 @@ namespace ShadowProtocol.Missions
             DrawCombatStatus(logicalWidth, logicalHeight);
             DrawReticle(logicalWidth, logicalHeight);
             DrawDamageFeedback(logicalWidth, logicalHeight);
+            DrawIncomingFireWarning(logicalWidth, logicalHeight);
             DrawPauseControls(logicalWidth, logicalHeight);
             DrawMissionCompletion(logicalWidth, logicalHeight);
 
@@ -413,6 +434,17 @@ namespace ShadowProtocol.Missions
             GUI.DrawTexture(new Rect(0f, height - 5f, width, 5f), whiteTexture);
             GUI.DrawTexture(new Rect(0f, 0f, 5f, height), whiteTexture);
             GUI.DrawTexture(new Rect(width - 5f, 0f, 5f, height), whiteTexture);
+            GUI.color = previous;
+        }
+
+        private void DrawIncomingFireWarning(float width, float height)
+        {
+            if (Time.unscaledTime >= incomingFireUntil || missionComplete || isPaused) return;
+            float alpha = Mathf.Clamp01((incomingFireUntil - Time.unscaledTime) / 0.22f);
+            Color previous = GUI.color;
+            GUI.color = new Color(1f, 0.24f, 0.12f, alpha);
+            GUI.Label(new Rect(width * 0.5f - 110f, height * 0.5f + 42f, 220f, 32f),
+                "INCOMING FIRE", completeStyle);
             GUI.color = previous;
         }
 
