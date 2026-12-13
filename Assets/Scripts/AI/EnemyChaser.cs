@@ -32,6 +32,8 @@ namespace ShadowProtocol.AI
         private float nextAttack;
         private float verticalVelocity;
         private int patrolIndex;
+        public bool IsMoving { get; private set; }
+        public bool IsAiming { get; private set; }
 
         private void Awake()
         {
@@ -47,6 +49,8 @@ namespace ShadowProtocol.AI
 
         private void Update()
         {
+            IsMoving = false;
+            IsAiming = false;
             if (health.IsDead) return;
 
             if (target == null)
@@ -77,7 +81,10 @@ namespace ShadowProtocol.AI
             if (distance <= rangedAttackRange)
             {
                 if (HasLineOfSight())
+                {
+                    IsAiming = true;
                     TryAttack(rangedDamage);
+                }
                 return;
             }
 
@@ -111,6 +118,7 @@ namespace ShadowProtocol.AI
             Vector3 velocity = direction * speed;
             velocity.y = verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
+            IsMoving = direction.sqrMagnitude > 0.001f && speed > 0f;
         }
 
         private void Face(Vector3 direction)
@@ -128,11 +136,16 @@ namespace ShadowProtocol.AI
             float distance = direction.magnitude;
             if (distance <= 0.01f) return true;
 
-            if (!Physics.Raycast(origin, direction / distance, out RaycastHit hit,
-                    distance, lineOfSightMask, QueryTriggerInteraction.Ignore))
-                return true;
-
-            return hit.transform == target || hit.transform.IsChildOf(target);
+            RaycastHit[] hits = Physics.RaycastAll(origin, direction / distance,
+                distance, lineOfSightMask, QueryTriggerInteraction.Ignore);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.transform == transform || hit.transform.IsChildOf(transform))
+                    continue;
+                return hit.transform == target || hit.transform.IsChildOf(target);
+            }
+            return true;
         }
 
         private void TryAttack(int damage)
