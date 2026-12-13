@@ -124,7 +124,7 @@ namespace ShadowProtocol.Editor
             };
 
             Selection.activeGameObject = player;
-            Debug.Log("SHADOW PROTOCOL: Broken Arrow greybox scene created with ruined walls, road barricades, rubble, scout patrol, combat and extraction.");
+            Debug.Log("SHADOW PROTOCOL: Broken Arrow greybox scene created with ruined walls, road barricades, rubble, four-enemy squad combat, mission briefing, checkpoint and extraction.");
         }
 
         private static Health BuildEnemy(string enemyName, Vector3 position, Transform player,
