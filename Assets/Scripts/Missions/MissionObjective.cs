@@ -17,6 +17,9 @@ namespace ShadowProtocol.Missions
 
         private Health[] enemies = new Health[0];
         private int remainingEnemies;
+        private int shotsFired;
+        private int confirmedHits;
+        private int enemiesEliminated;
         private bool extractionReached;
         private bool missionComplete;
         private Transform extractionTarget;
@@ -95,7 +98,12 @@ namespace ShadowProtocol.Missions
 
         private void HandleShotResolved(bool hit)
         {
-            if (hit) hitMarkerUntil = Time.unscaledTime + 0.16f;
+            shotsFired++;
+            if (hit)
+            {
+                confirmedHits++;
+                hitMarkerUntil = Time.unscaledTime + 0.16f;
+            }
         }
 
         private void HandlePlayerHealthChanged(int current, int maximum)
@@ -107,6 +115,7 @@ namespace ShadowProtocol.Missions
         private void HandleEnemyDied()
         {
             remainingEnemies = Mathf.Max(0, remainingEnemies - 1);
+            enemiesEliminated++;
             CheckMissionState();
         }
 
@@ -197,7 +206,6 @@ namespace ShadowProtocol.Missions
             if (!missionComplete) return;
 
             float elapsed = Mathf.Max(0f, Time.unscaledTime - completionStartedAt);
-            float cinematicProgress = Mathf.Clamp01(elapsed / CompletionCinematicDuration);
             float fade = Mathf.Clamp01((elapsed - CompletionCinematicDuration) / 1.1f);
             Color previous = GUI.color;
             GUI.color = new Color(0.015f, 0.025f, 0.035f, 0.88f * fade);
@@ -207,7 +215,7 @@ namespace ShadowProtocol.Missions
             if (elapsed < CompletionCinematicDuration) return;
 
             float panelWidth = Mathf.Min(560f, width - 36f);
-            float panelHeight = 250f;
+            float panelHeight = 310f;
             Rect panel = new Rect((width - panelWidth) * 0.5f, (height - panelHeight) * 0.5f,
                 panelWidth, panelHeight);
             GUI.Box(panel, GUIContent.none, panelStyle);
@@ -227,7 +235,10 @@ namespace ShadowProtocol.Missions
             GUILayout.FlexibleSpace();
             GUILayout.Label("OPERATION SECURED", heading, GUILayout.Height(58f));
             GUILayout.Label("BROKEN ARROW", detail, GUILayout.Height(32f));
-            GUILayout.Label("Dominion Force neutralised. Extraction confirmed.", detail, GUILayout.Height(42f));
+            GUILayout.Label("Dominion Force neutralised. Extraction confirmed.", detail, GUILayout.Height(38f));
+            float accuracy = shotsFired > 0 ? (float)confirmedHits / shotsFired * 100f : 0f;
+            GUILayout.Label("HOSTILES: " + enemiesEliminated + "    SHOTS: " + shotsFired +
+                "    HIT RATE: " + accuracy.ToString("0") + "%", detail, GUILayout.Height(30f));
             GUILayout.FlexibleSpace();
             GUI.enabled = elapsed >= CompletionCinematicDuration + 1.1f;
             if (GUILayout.Button("REPLAY OPERATION", completionButtonStyle, GUILayout.Height(48f)))
