@@ -6,19 +6,26 @@ namespace ShadowProtocol.Missions
     public sealed class MissionObjective : MonoBehaviour
     {
         [SerializeField] private string missionTitle = "BROKEN ARROW";
-        [SerializeField] private string eliminateObjective = "Eliminate the Dominion Force scout";
+        [SerializeField] private string eliminateObjective = "Eliminate Dominion Force";
         [SerializeField] private string extractionObjective = "Reach the extraction point";
         [SerializeField] private Health playerHealth;
         [SerializeField] private Weapon playerWeapon;
+        [SerializeField] private Color enemyIndicatorColor = new Color(1f, 0.25f, 0.18f, 0.95f);
+        [SerializeField] private Color objectiveColor = new Color(0.25f, 0.9f, 0.55f, 0.95f);
 
         private Health[] enemies = new Health[0];
         private int remainingEnemies;
         private bool extractionReached;
         private bool missionComplete;
+        private Transform extractionTarget;
+        private Camera gameplayCamera;
         private GUIStyle titleStyle;
         private GUIStyle bodyStyle;
+        private GUIStyle smallStyle;
         private GUIStyle completeStyle;
         private GUIStyle panelStyle;
+        private Texture2D panelTexture;
+        private Texture2D whiteTexture;
 
         public bool IsComplete => missionComplete;
         public int RemainingEnemies => remainingEnemies;
@@ -27,12 +34,15 @@ namespace ShadowProtocol.Missions
         {
             if (playerHealth == null) playerHealth = GetComponent<Health>();
             if (playerWeapon == null) playerWeapon = GetComponent<Weapon>();
+            gameplayCamera = Camera.main;
         }
 
         private void OnDestroy()
         {
             foreach (Health enemy in enemies)
                 if (enemy != null) enemy.Died -= HandleEnemyDied;
+            if (panelTexture != null) Destroy(panelTexture);
+            if (whiteTexture != null) Destroy(whiteTexture);
         }
 
         public void RegisterEnemies(Health[] missionEnemies)
@@ -42,16 +52,16 @@ namespace ShadowProtocol.Missions
 
             enemies = missionEnemies ?? new Health[0];
             remainingEnemies = 0;
-
             foreach (Health enemy in enemies)
             {
                 if (enemy == null || enemy.IsDead) continue;
                 remainingEnemies++;
                 enemy.Died += HandleEnemyDied;
             }
-
             CheckMissionState();
         }
+
+        public void SetExtractionTarget(Transform target) => extractionTarget = target;
 
         public void NotifyExtractionReached()
         {
@@ -68,73 +78,144 @@ namespace ShadowProtocol.Missions
 
         private void CheckMissionState()
         {
-            if (remainingEnemies == 0 && extractionReached)
-                missionComplete = true;
+            if (remainingEnemies == 0 && extractionReached) missionComplete = true;
         }
 
         private void OnGUI()
         {
             EnsureStyles();
-            const float margin = 18f;
-            float width = Mathf.Min(440f, Screen.width * 0.72f);
-            float height = 168f;
-            Rect panel = new Rect(margin, margin, width, height);
-            GUI.Box(panel, GUIContent.none, panelStyle);
+            float scale = Mathf.Clamp(Screen.width / 960f, 0.65f, 1.8f);
+            Matrix4x4 previousMatrix = GUI.matrix;
+            GUI.matrix = Matrix4x4.TRS(Vector3.zero, Quaternion.identity, new Vector3(scale, scale, 1f));
 
-            GUILayout.BeginArea(new Rect(panel.x + 14f, panel.y + 10f, panel.width - 28f, panel.height - 20f));
+            float logicalWidth = Screen.width / scale;
+            float logicalHeight = Screen.height / scale;
+            DrawMissionPanel();
+            DrawEnemyIndicators(logicalWidth, logicalHeight);
+            DrawExtractionMarker(logicalWidth, logicalHeight);
+            DrawCombatStatus(logicalWidth, logicalHeight);
+
+            GUI.matrix = previousMatrix;
+        }
+
+        private void DrawMissionPanel()
+        {
+            Rect panel = new Rect(16f, 16f, 390f, 146f);
+            GUI.Box(panel, GUIContent.none, panelStyle);
+            GUILayout.BeginArea(new Rect(panel.x + 14f, panel.y + 9f, panel.width - 28f, panel.height - 18f));
             GUILayout.Label(missionTitle, titleStyle);
-            GUILayout.Space(5f);
+            GUILayout.Space(3f);
 
             if (missionComplete)
             {
                 GUILayout.Label("MISSION COMPLETE", completeStyle);
-                GUILayout.Label("Broken Arrow — extraction secured.", bodyStyle);
+                GUILayout.Label("Extraction secured. Area is clear.", bodyStyle);
             }
             else
             {
                 string first = remainingEnemies > 0
-                    ? eliminateObjective + " (" + remainingEnemies + ")"
-                    : "Scout eliminated — objective complete";
-                string second = extractionReached
-                    ? "Extraction secured"
-                    : extractionObjective + (remainingEnemies > 0 ? " (locked)" : "");
-
-                GUILayout.Label((remainingEnemies > 0 ? "[ ] " : "[X] ") + first, bodyStyle);
-                GUILayout.Label((extractionReached ? "[X] " : "[ ] ") + second, bodyStyle);
+                    ? eliminateObjective + "  [" + remainingEnemies + "]"
+                    : "Scout eliminated — complete";
+                string second = extractionReached ? "Extraction secured" :
+                    extractionObjective + (remainingEnemies > 0 ? "  [LOCKED]" : "");
+                GUILayout.Label((remainingEnemies > 0 ? "◯  " : "✓  ") + first, bodyStyle);
+                GUILayout.Label((extractionReached ? "✓  " : "◯  ") + second, bodyStyle);
             }
-
-            GUILayout.FlexibleSpace();
-            if (playerHealth != null)
-                GUILayout.Label("HEALTH  " + playerHealth.CurrentHealth + " / " + playerHealth.MaxHealth, bodyStyle);
-            if (playerWeapon != null)
-                GUILayout.Label("AMMO  " + playerWeapon.Ammunition + " / " + playerWeapon.MagazineSize, bodyStyle);
             GUILayout.EndArea();
+        }
+
+        private void DrawEnemyIndicators(float width, float height)
+        {
+            if (gameplayCamera == null) gameplayCamera = Camera.main;
+            if (gameplayCamera == null || remainingEnemies <= 0) return;
+
+            foreach (Health enemy in enemies)
+            {
+                if (enemy == null || enemy.IsDead) continue;
+                Vector3 point = gameplayCamera.WorldToScreenPoint(enemy.transform.position + Vector3.up * 2.2f);
+                bool behind = point.z < 0f;
+                if (behind) point = new Vector3(width - point.x, height - point.y, point.z);
+                float x = Mathf.Clamp(point.x, 28f, width - 28f);
+                float y = Mathf.Clamp(height - point.y, 34f, height - 34f);
+                bool offscreen = behind || point.x < 0f || point.x > width || point.y < 0f || point.y > height;
+                Rect marker = new Rect(x - 13f, y - 13f, 26f, 26f);
+                DrawSolidRect(marker, enemyIndicatorColor);
+                GUI.Label(new Rect(x - 45f, y + 15f, 90f, 24f), offscreen ? "HOSTILE  ◇" : "HOSTILE", smallStyle);
+            }
+        }
+
+        private void DrawExtractionMarker(float width, float height)
+        {
+            if (extractionReached || missionComplete || extractionTarget == null) return;
+            if (gameplayCamera == null) gameplayCamera = Camera.main;
+            if (gameplayCamera == null) return;
+
+            Vector3 point = gameplayCamera.WorldToScreenPoint(extractionTarget.position + Vector3.up * 1.8f);
+            if (point.z <= 0f) return;
+            float x = Mathf.Clamp(point.x, 70f, width - 70f);
+            float y = Mathf.Clamp(height - point.y, 50f, height - 50f);
+            DrawSolidRect(new Rect(x - 3f, y - 3f, 6f, 6f), objectiveColor);
+            GUI.Label(new Rect(x - 75f, y + 8f, 150f, 28f), "EXTRACTION", smallStyle);
+        }
+
+        private void DrawCombatStatus(float width, float height)
+        {
+            Rect status = new Rect(width - 250f, 16f, 234f, 76f);
+            GUI.Box(status, GUIContent.none, panelStyle);
+            string healthText = playerHealth != null
+                ? "VITALS  " + playerHealth.CurrentHealth + " / " + playerHealth.MaxHealth : "VITALS  --";
+            string ammoText = playerWeapon != null
+                ? "AMMO  " + playerWeapon.Ammunition + " / " + playerWeapon.MagazineSize : "AMMO  --";
+            GUI.Label(new Rect(status.x + 12f, status.y + 9f, status.width - 24f, 27f), healthText, bodyStyle);
+            GUI.Label(new Rect(status.x + 12f, status.y + 39f, status.width - 24f, 27f), ammoText, bodyStyle);
+        }
+
+        private void DrawSolidRect(Rect rect, Color color)
+        {
+            Color previous = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(rect, whiteTexture);
+            GUI.color = previous;
         }
 
         private void EnsureStyles()
         {
             if (bodyStyle != null) return;
+            panelTexture = new Texture2D(1, 1);
+            panelTexture.SetPixel(0, 0, new Color(0.025f, 0.04f, 0.055f, 0.88f));
+            panelTexture.Apply();
+            whiteTexture = Texture2D.whiteTexture;
 
+            panelStyle = new GUIStyle(GUI.skin.box)
+            {
+                normal = { background = panelTexture, textColor = Color.white },
+                border = new RectOffset(8, 8, 8, 8)
+            };
             titleStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.Clamp(Screen.width / 55, 18, 26),
+                fontSize = 22,
                 fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.95f, 0.72f, 0.25f) }
+                normal = { textColor = new Color(1f, 0.72f, 0.25f) }
             };
             bodyStyle = new GUIStyle(GUI.skin.label)
             {
-                fontSize = Mathf.Clamp(Screen.width / 90, 13, 19),
+                fontSize = 17,
                 wordWrap = true,
+                normal = { textColor = Color.white }
+            };
+            smallStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 13,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
                 normal = { textColor = Color.white }
             };
             completeStyle = new GUIStyle(bodyStyle)
             {
-                fontSize = Mathf.Clamp(Screen.width / 65, 16, 23),
+                fontSize = 20,
                 fontStyle = FontStyle.Bold,
-                normal = { textColor = new Color(0.35f, 0.9f, 0.5f) }
+                normal = { textColor = objectiveColor }
             };
-            panelStyle = new GUIStyle(GUI.skin.box);
-            panelStyle.normal.background = Texture2D.grayTexture;
         }
     }
 }
