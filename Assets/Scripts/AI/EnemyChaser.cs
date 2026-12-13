@@ -51,6 +51,9 @@ namespace ShadowProtocol.AI
         private bool hasTacticalDestination;
         private int flankSide = 1;
         private float nextSquadBroadcast;
+        private float suppressedUntil;
+        private bool isWounded;
+
 
         public EnemyCombatState CombatState { get; private set; } = EnemyCombatState.Patrol;
 
@@ -64,12 +67,17 @@ namespace ShadowProtocol.AI
             controller = GetComponent<CharacterController>();
             health = GetComponent<Health>();
             health.Died += HandleDeath;
+            health.HealthChanged += HandleHealthChanged;
             SquadAlertBroadcast += ReceiveSquadAlert;
         }
 
         private void OnDestroy()
         {
-            if (health != null) health.Died -= HandleDeath;
+            if (health != null)
+            {
+                health.Died -= HandleDeath;
+                health.HealthChanged -= HandleHealthChanged;
+            }
             SquadAlertBroadcast -= ReceiveSquadAlert;
         }
 
@@ -79,6 +87,7 @@ namespace ShadowProtocol.AI
             IsAiming = false;
             IsAttacking = Time.time < attackAnimationUntil;
             if (health.IsDead) return;
+            if (Time.time < suppressedUntil) return;
 
             if (target == null)
             {
@@ -326,6 +335,7 @@ namespace ShadowProtocol.AI
         {
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * Time.deltaTime;
+            if (isWounded) speed *= 0.68f;
             Vector3 velocity = direction * speed;
             velocity.y = verticalVelocity;
             controller.Move(velocity * Time.deltaTime);
@@ -392,6 +402,13 @@ namespace ShadowProtocol.AI
         {
             patrolPoints = points ?? new Transform[0];
             patrolIndex = 0;
+        }
+
+        private void HandleHealthChanged(int current, int maximum)
+        {
+            if (maximum <= 0 || current <= 0) return;
+            suppressedUntil = Mathf.Max(suppressedUntil, Time.time + 0.18f);
+            isWounded = current <= Mathf.CeilToInt(maximum * 0.35f);
         }
 
         private void HandleDeath()
