@@ -139,7 +139,7 @@ namespace ShadowProtocol.Missions
             {
                 string first = remainingEnemies > 0
                     ? eliminateObjective + "  [" + remainingEnemies + "]"
-                    : "Scout eliminated — complete";
+                    : "Squad eliminated — complete";
                 string second = extractionReached ? "Extraction secured" :
                     extractionObjective + (remainingEnemies > 0 ? "  [LOCKED]" : "");
                 GUILayout.Label((remainingEnemies > 0 ? "◯  " : "✓  ") + first, bodyStyle);
