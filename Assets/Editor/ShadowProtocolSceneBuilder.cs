@@ -67,26 +67,22 @@ namespace ShadowProtocol.Editor
             player.GetComponent<PlayerMotor>().SetCamera(cameraObject.transform);
             playerWeapon.SetAimCamera(camera);
 
-            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            enemy.name = "Dominion Force - Scout";
-            enemy.transform.position = new Vector3(3f, 1f, 12f);
-            Object.DestroyImmediate(enemy.GetComponent<CapsuleCollider>());
-            CharacterController enemyController = enemy.AddComponent<CharacterController>();
-            enemyController.height = 2f;
-            enemyController.radius = 0.42f;
-            enemyController.center = Vector3.zero;
-            Health enemyHealth = enemy.AddComponent<Health>();
-            enemy.AddComponent<DamageFlash>();
-            EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
-            enemy.AddComponent<EnemyProceduralAnimator>();
-            ai.SetTarget(player.transform);
-            GameObject patrolA = new GameObject("Scout Patrol Point A");
-            patrolA.transform.position = new Vector3(3f, 1f, 12f);
-            GameObject patrolB = new GameObject("Scout Patrol Point B");
-            patrolB.transform.position = new Vector3(-4f, 1f, 17f);
-            ai.SetPatrolPoints(new[] { patrolA.transform, patrolB.transform });
-            enemy.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.35f, 0.12f, 0.1f));
-            mission.RegisterEnemies(new[] { enemyHealth });
+            Health[] enemyHealths =
+            {
+                BuildEnemy("Dominion Force - Scout", new Vector3(3f, 1f, 12f), player.transform,
+                    new[] { new Vector3(3f, 1f, 12f), new Vector3(-4f, 1f, 17f) },
+                    new Color(0.35f, 0.12f, 0.1f)),
+                BuildEnemy("Dominion Force - Rifleman Alpha", new Vector3(-4f, 1f, 18f), player.transform,
+                    new[] { new Vector3(-4f, 1f, 18f), new Vector3(-7f, 1f, 12f) },
+                    new Color(0.29f, 0.16f, 0.12f)),
+                BuildEnemy("Dominion Force - Rifleman Bravo", new Vector3(5f, 1f, 20f), player.transform,
+                    new[] { new Vector3(5f, 1f, 20f), new Vector3(7f, 1f, 14f) },
+                    new Color(0.32f, 0.13f, 0.1f)),
+                BuildEnemy("Dominion Force - Heavy", new Vector3(-6f, 1f, 25f), player.transform,
+                    new[] { new Vector3(-6f, 1f, 25f), new Vector3(-2f, 1f, 22f) },
+                    new Color(0.22f, 0.12f, 0.1f))
+            };
+            mission.RegisterEnemies(enemyHealths);
 
             GameObject extraction = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             extraction.name = "Broken Arrow - Extraction Zone";
@@ -117,6 +113,36 @@ namespace ShadowProtocol.Editor
 
             Selection.activeGameObject = player;
             Debug.Log("SHADOW PROTOCOL: Broken Arrow greybox scene created with ruined walls, road barricades, rubble, scout patrol, combat and extraction.");
+        }
+
+        private static Health BuildEnemy(string enemyName, Vector3 position, Transform player,
+            Vector3[] patrolPositions, Color uniformColor)
+        {
+            GameObject enemy = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            enemy.name = enemyName;
+            enemy.transform.position = position;
+            Object.DestroyImmediate(enemy.GetComponent<CapsuleCollider>());
+
+            CharacterController controller = enemy.AddComponent<CharacterController>();
+            controller.height = 2f;
+            controller.radius = 0.42f;
+            controller.center = Vector3.zero;
+
+            Health health = enemy.AddComponent<Health>();
+            enemy.AddComponent<DamageFlash>();
+            EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
+            EnemyProceduralAnimator animator = enemy.AddComponent<EnemyProceduralAnimator>();
+            ai.SetTarget(player);
+            Transform[] patrolPoints = new Transform[patrolPositions.Length];
+            for (int i = 0; i < patrolPositions.Length; i++)
+            {
+                GameObject point = new GameObject(enemyName + " - Patrol " + (i + 1));
+                point.transform.position = patrolPositions[i];
+                patrolPoints[i] = point.transform;
+            }
+            ai.SetPatrolPoints(patrolPoints);
+            enemy.GetComponent<Renderer>().sharedMaterial = CreateMaterial(uniformColor);
+            return health;
         }
 
         private static void CreateCover(Vector3 position, Vector3 scale)
