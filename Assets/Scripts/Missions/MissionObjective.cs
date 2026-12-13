@@ -265,7 +265,7 @@ namespace ShadowProtocol.Missions
             if (GUILayout.Button("RESUME", completionButtonStyle, GUILayout.Height(48f)))
                 ResumeGame();
             GUILayout.Space(8f);
-            if (GUILayout.Button("RESTART CHECKPOINT", completionButtonStyle, GUILayout.Height(42f)))
+            if (GUILayout.Button("RESTART OPERATION", completionButtonStyle, GUILayout.Height(42f)))
             {
                 Time.timeScale = 1f;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
