@@ -39,7 +39,7 @@ namespace ShadowProtocol.Editor
             playerController.center = Vector3.zero;
             player.AddComponent<PlayerMotor>();
             Health playerHealth = player.AddComponent<Health>();
-            Weapon playerWeapon = player.AddComponent<Weapon>();
+            Weapon playerWeapon = player.AddComponent<Weapon>();\n            player.AddComponent<WeaponFeedback>();
             player.AddComponent<TouchControls>();
             player.AddComponent<ShadowProtocol.MobilePerformanceSettings>();
             MissionObjective mission = player.AddComponent<MissionObjective>();
@@ -65,7 +65,7 @@ namespace ShadowProtocol.Editor
             enemyController.height = 2f;
             enemyController.radius = 0.42f;
             enemyController.center = Vector3.zero;
-            Health enemyHealth = enemy.AddComponent<Health>();
+            Health enemyHealth = enemy.AddComponent<Health>();\n            enemy.AddComponent<DamageFlash>();
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
             ai.SetTarget(player.transform);
             GameObject patrolA = new GameObject("Scout Patrol Point A");
