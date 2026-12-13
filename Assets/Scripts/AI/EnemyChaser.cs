@@ -37,6 +37,8 @@ namespace ShadowProtocol.AI
         [SerializeField, Min(0.5f)] private float tacticalDecisionInterval = 3f;
         [SerializeField, Min(0.5f)] private float coverSearchRadius = 5f;
         [SerializeField, Min(0.1f)] private float coverArrivalDistance = 0.8f;
+        [SerializeField, Range(0f, 12f)] private float rangedAccuracySpread = 3.2f;
+        [SerializeField, Min(0f)] private float rangedAimWindup = 0.22f;
 
         private CharacterController controller;
         private Health health;
@@ -54,6 +56,9 @@ namespace ShadowProtocol.AI
         private float suppressedUntil;
         private bool isWounded;
         private float coverHoldUntil;
+        private bool rangedShotPending;
+        private float rangedShotResolveTime;
+        private int pendingRangedDamage;
 
 
         public EnemyCombatState CombatState { get; private set; } = EnemyCombatState.Patrol;
@@ -400,18 +405,65 @@ namespace ShadowProtocol.AI
 
         private void TryAttack(int damage, bool ranged)
         {
-            if (Time.time < nextAttack || target == null) return;
-            nextAttack = Time.time + attackInterval;
-            attackAnimationUntil = Time.time + 0.24f;
-            IsAttacking = true;
+            if (target == null) return;
 
+            if (!ranged)
+            {
+                if (Time.time < nextAttack) return;
+                nextAttack = Time.time + attackInterval;
+                attackAnimationUntil = Time.time + 0.24f;
+                IsAttacking = true;
+                Health meleeTarget = target.GetComponentInParent<Health>();
+                if (meleeTarget != null)
+                    meleeTarget.ApplyDamage(damage);
+                return;
+            }
+
+            if (!rangedShotPending)
+            {
+                if (Time.time < nextAttack) return;
+                nextAttack = Time.time + attackInterval;
+                pendingRangedDamage = damage;
+                rangedShotPending = true;
+                rangedShotResolveTime = Time.time + rangedAimWindup;
+                attackAnimationUntil = rangedShotResolveTime + 0.12f;
+                IsAttacking = true;
+                return;
+            }
+
+            if (Time.time < rangedShotResolveTime) return;
+            rangedShotPending = false;
+            if (target == null || !HasLineOfSight()) return;
+
+            Vector3 origin = transform.position + Vector3.up * 1.2f;
             Vector3 targetPoint = target.position + Vector3.up * 1f;
-            Health targetHealth = target.GetComponentInParent<Health>();
-            if (targetHealth != null)
-                targetHealth.ApplyDamage(damage);
+            Vector3 baseDirection = (targetPoint - origin).normalized;
+            Vector2 spread = UnityEngine.Random.insideUnitCircle
+                * Mathf.Tan(rangedAccuracySpread * Mathf.Deg2Rad);
+            Vector3 shotDirection = (baseDirection
+                + transform.right * spread.x + transform.up * spread.y).normalized;
+            float shotDistance = Vector3.Distance(origin, targetPoint) + 1f;
 
-            if (ranged)
-                RangedAttackFired?.Invoke(targetPoint);
+            RaycastHit[] hits = Physics.RaycastAll(origin, shotDirection, shotDistance,
+                lineOfSightMask, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.transform == transform || hit.transform.IsChildOf(transform))
+                    continue;
+
+                if (hit.transform == target || hit.transform.IsChildOf(target))
+                {
+                    Health hitHealth = hit.transform.GetComponentInParent<Health>();
+                    if (hitHealth != null)
+                        hitHealth.ApplyDamage(pendingRangedDamage);
+                }
+                targetPoint = hit.point;
+                break;
+            }
+
+            RangedAttackFired?.Invoke(targetPoint);
         }
 
         public void SetCombatProfile(float newDetectionRange, float newMoveSpeed,
@@ -442,6 +494,7 @@ namespace ShadowProtocol.AI
 
         private void HandleDeath()
         {
+            rangedShotPending = false;
             if (controller != null) controller.enabled = false;
             enabled = false;
         }
