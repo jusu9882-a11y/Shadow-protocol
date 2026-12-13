@@ -27,6 +27,14 @@ namespace ShadowProtocol.Editor
             CreateCover(new Vector3(0f, 0.75f, 7f), new Vector3(5f, 1.5f, 1f));
             CreateCover(new Vector3(-6f, 0.75f, 12f), new Vector3(1f, 1.5f, 5f));
             CreateCover(new Vector3(6f, 0.75f, 16f), new Vector3(1f, 1.5f, 5f));
+            CreateRuinedWall(new Vector3(-10f, 2f, 8f), new Vector3(2f, 4f, 10f), new Color(0.28f, 0.29f, 0.27f));
+            CreateRuinedWall(new Vector3(10f, 1.5f, 19f), new Vector3(2f, 3f, 8f), new Color(0.3f, 0.29f, 0.26f));
+            CreateBarricade(new Vector3(-3f, 0.55f, 19f), new Vector3(4f, 1.1f, 0.65f));
+            CreateBarricade(new Vector3(4f, 0.55f, 23f), new Vector3(3f, 1.1f, 0.65f));
+            CreateDebris(new Vector3(-7f, 0.2f, 5f), 7);
+            CreateDebris(new Vector3(8f, 0.2f, 10f), 6);
+            CreateDebris(new Vector3(-8f, 0.2f, 22f), 5);
+
 
             GameObject player = GameObject.CreatePrimitive(PrimitiveType.Capsule);
             player.name = "Francis Jusu - Player";
@@ -39,7 +47,8 @@ namespace ShadowProtocol.Editor
             playerController.center = Vector3.zero;
             player.AddComponent<PlayerMotor>();
             Health playerHealth = player.AddComponent<Health>();
-            Weapon playerWeapon = player.AddComponent<Weapon>();\n            player.AddComponent<WeaponFeedback>();
+            Weapon playerWeapon = player.AddComponent<Weapon>();
+            player.AddComponent<WeaponFeedback>();
             player.AddComponent<TouchControls>();
             player.AddComponent<ShadowProtocol.MobilePerformanceSettings>();
             MissionObjective mission = player.AddComponent<MissionObjective>();
@@ -65,7 +74,8 @@ namespace ShadowProtocol.Editor
             enemyController.height = 2f;
             enemyController.radius = 0.42f;
             enemyController.center = Vector3.zero;
-            Health enemyHealth = enemy.AddComponent<Health>();\n            enemy.AddComponent<DamageFlash>();
+            Health enemyHealth = enemy.AddComponent<Health>();
+            enemy.AddComponent<DamageFlash>();
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
             ai.SetTarget(player.transform);
             GameObject patrolA = new GameObject("Scout Patrol Point A");
@@ -102,7 +112,7 @@ namespace ShadowProtocol.Editor
             };
 
             Selection.activeGameObject = player;
-            Debug.Log("SHADOW PROTOCOL: Broken Arrow mission scene created. Eliminate the scout, then reach the green extraction zone.");
+            Debug.Log("SHADOW PROTOCOL: Broken Arrow greybox scene created with ruined walls, road barricades, rubble, scout patrol, combat and extraction.");
         }
 
         private static void CreateCover(Vector3 position, Vector3 scale)
@@ -112,6 +122,50 @@ namespace ShadowProtocol.Editor
             cover.transform.position = position;
             cover.transform.localScale = scale;
             cover.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.32f, 0.34f, 0.35f));
+        }
+
+
+        private static void CreateRuinedWall(Vector3 position, Vector3 scale, Color color)
+        {
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.name = "Ruined Concrete Building";
+            wall.transform.position = position;
+            wall.transform.localScale = scale;
+            wall.GetComponent<Renderer>().sharedMaterial = CreateMaterial(color);
+
+            GameObject brokenTop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            brokenTop.name = "Broken Wall Section";
+            brokenTop.transform.position = position + new Vector3(0.35f, scale.y * 0.48f, 0.1f);
+            brokenTop.transform.rotation = Quaternion.Euler(0f, 0f, 9f);
+            brokenTop.transform.localScale = new Vector3(scale.x * 0.55f, 0.35f, scale.z * 0.9f);
+            brokenTop.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.22f, 0.23f, 0.22f));
+        }
+
+        private static void CreateBarricade(Vector3 position, Vector3 scale)
+        {
+            GameObject barricade = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            barricade.name = "Military Road Barricade";
+            barricade.transform.position = position;
+            barricade.transform.localScale = scale;
+            barricade.transform.rotation = Quaternion.Euler(0f, 12f, 0f);
+            barricade.GetComponent<Renderer>().sharedMaterial = CreateMaterial(new Color(0.25f, 0.28f, 0.25f));
+        }
+
+        private static void CreateDebris(Vector3 center, int count)
+        {
+            Random.State previousState = Random.state;
+            Random.InitState(Mathf.RoundToInt(center.x * 37f + center.z * 19f));
+            Material debrisMaterial = CreateMaterial(new Color(0.31f, 0.29f, 0.25f));
+            for (int i = 0; i < count; i++)
+            {
+                GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                piece.name = "Battlefield Rubble";
+                piece.transform.position = center + new Vector3(Random.Range(-1.8f, 1.8f), Random.Range(0.08f, 0.22f), Random.Range(-1.8f, 1.8f));
+                piece.transform.rotation = Quaternion.Euler(Random.Range(-12f, 12f), Random.Range(0f, 180f), Random.Range(-12f, 12f));
+                piece.transform.localScale = new Vector3(Random.Range(0.2f, 0.65f), Random.Range(0.12f, 0.3f), Random.Range(0.2f, 0.55f));
+                piece.GetComponent<Renderer>().sharedMaterial = debrisMaterial;
+            }
+            Random.state = previousState;
         }
 
         private static Material CreateMaterial(Color color)
