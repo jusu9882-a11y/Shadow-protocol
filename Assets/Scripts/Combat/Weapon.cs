@@ -86,6 +86,7 @@ namespace ShadowProtocol.Combat
             ray = new Ray(ray.origin, shotDirection);
             bool didHit = Physics.Raycast(ray, out RaycastHit hit, range, hitMask, QueryTriggerInteraction.Ignore);
             Vector3 end = didHit ? hit.point : ray.origin + ray.direction * range;
+            Vector3 impactNormal = didHit ? hit.normal : -ray.direction;
             bool hitTarget = false;
             if (didHit)
             {
@@ -97,7 +98,7 @@ namespace ShadowProtocol.Combat
                 }
             }
 
-            if (feedback != null) feedback.PlayShot(ray.origin, end, didHit);
+            if (feedback != null) feedback.PlayShot(ray.origin, end, didHit, impactNormal);
             Fired?.Invoke(ray.origin, end);
             ShotResolved?.Invoke(hitTarget);
             if (ammunition == 0) Reload();
