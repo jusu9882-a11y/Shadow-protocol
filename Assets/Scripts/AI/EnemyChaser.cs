@@ -69,6 +69,7 @@ namespace ShadowProtocol.AI
             health = GetComponent<Health>();
             health.Died += HandleDeath;
             health.HealthChanged += HandleHealthChanged;
+            nextAttack = Time.time + UnityEngine.Random.Range(0.25f, Mathf.Max(0.5f, attackInterval));
             SquadAlertBroadcast += ReceiveSquadAlert;
         }
 
@@ -179,9 +180,10 @@ namespace ShadowProtocol.AI
                 if (Time.time >= nextTacticalDecision)
                 {
                     nextTacticalDecision = Time.time + tacticalDecisionInterval;
-                    if (UnityEngine.Random.Range(0, 3) == 0 && TryChooseCover())
+                    bool shouldSeekCover = isWounded || UnityEngine.Random.Range(0, 3) == 0;
+                    if (shouldSeekCover && TryChooseCover())
                     {
-                        coverHoldUntil = Time.time + 2.5f;
+                        coverHoldUntil = Time.time + (isWounded ? 4f : 2.5f);
                         CombatState = EnemyCombatState.TakingCover;
                     }
                     else
