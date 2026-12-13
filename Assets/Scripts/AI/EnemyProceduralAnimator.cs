@@ -29,6 +29,8 @@ namespace ShadowProtocol.AI
         private Coroutine tracerRoutine;
         private float phase;
         private float hitFlashUntil;
+        private float hitReactUntil;
+        private float hitReactSide;
         private bool dead;
 
         private void Awake()
@@ -65,6 +67,8 @@ namespace ShadowProtocol.AI
             if (moving) phase += Time.deltaTime * walkCycleSpeed;
             float swing = moving ? Mathf.Sin(phase) * walkSwing : 0f;
             float recoil = brain.IsAttacking ? -24f : 0f;
+            float hitReact = Time.time < hitReactUntil ? 1f : 0f;
+            float reactRoll = hitReactSide * 16f * hitReact;
 
             leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
             rightLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
@@ -73,7 +77,9 @@ namespace ShadowProtocol.AI
             rightArm.localRotation = Quaternion.Slerp(rightArm.localRotation,
                 Quaternion.Euler(-swing * 0.65f + recoil, 0f, aiming ? 12f : 0f), Time.deltaTime * 12f);
             torso.localPosition = new Vector3(0f, 0.08f + (moving ? Mathf.Abs(Mathf.Sin(phase * 2f)) * 0.035f : 0f), 0f);
-            head.localRotation = Quaternion.Euler(aiming ? 5f : 0f, 0f, 0f);
+            head.localRotation = Quaternion.Euler(aiming ? 5f : 0f, 0f, -reactRoll * 0.35f);
+            torso.localRotation = Quaternion.Slerp(torso.localRotation,
+                Quaternion.Euler(0f, 0f, reactRoll), Time.deltaTime * 16f);
 
             if (Time.time >= hitFlashUntil)
                 SetHitFlash(false);
@@ -239,6 +245,8 @@ namespace ShadowProtocol.AI
         {
             if (dead) return;
             hitFlashUntil = Time.time + 0.09f;
+            hitReactUntil = Time.time + 0.22f;
+            hitReactSide = Random.value < 0.5f ? -1f : 1f;
             SetHitFlash(true);
         }
 
