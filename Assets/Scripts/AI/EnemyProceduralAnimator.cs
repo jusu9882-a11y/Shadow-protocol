@@ -40,8 +40,9 @@ namespace ShadowProtocol.AI
             float swing = moving ? Mathf.Sin(phase) * walkSwing : 0f;
             leftLeg.localRotation = Quaternion.Euler(swing, 0f, 0f);
             rightLeg.localRotation = Quaternion.Euler(-swing, 0f, 0f);
-            leftArm.localRotation = Quaternion.Euler(-swing * 0.65f, 0f, aiming ? -12f : 0f);
-            rightArm.localRotation = Quaternion.Euler(-swing * 0.65f, 0f, aiming ? 12f : 0f);
+            float recoil = brain.IsAttacking ? -24f : 0f;
+            leftArm.localRotation = Quaternion.Euler(-swing * 0.65f + recoil, 0f, aiming ? -12f : 0f);
+            rightArm.localRotation = Quaternion.Euler(-swing * 0.65f + recoil, 0f, aiming ? 12f : 0f);
             torso.localPosition = new Vector3(0f, 0.08f + (moving ? Mathf.Abs(Mathf.Sin(phase * 2f)) * 0.035f : 0f), 0f);
             head.localRotation = Quaternion.Euler(aiming ? 5f : 0f, 0f, 0f);
         }
