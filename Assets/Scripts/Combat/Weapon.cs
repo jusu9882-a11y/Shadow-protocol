@@ -167,6 +167,7 @@ namespace ShadowProtocol.Combat
             sidearmAmmo = sidearmMagazineSize;
             ammunition = magazineSize;
             AmmunitionChanged?.Invoke(ammunition, magazineSize);
+            WeaponChanged?.Invoke(CurrentWeaponName, ammunition, magazineSize);
             if (IsReloading) ReloadStateChanged?.Invoke(false);
             nextShotTime = 0f;
             reloadFinishTime = 0f;
