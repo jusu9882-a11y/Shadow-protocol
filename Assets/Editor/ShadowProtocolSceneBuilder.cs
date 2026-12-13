@@ -131,7 +131,7 @@ namespace ShadowProtocol.Editor
             Health health = enemy.AddComponent<Health>();
             enemy.AddComponent<DamageFlash>();
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
-            EnemyProceduralAnimator animator = enemy.AddComponent<EnemyProceduralAnimator>();
+            enemy.AddComponent<EnemyProceduralAnimator>();
             ai.SetTarget(player);
             Transform[] patrolPoints = new Transform[patrolPositions.Length];
             for (int i = 0; i < patrolPositions.Length; i++)
