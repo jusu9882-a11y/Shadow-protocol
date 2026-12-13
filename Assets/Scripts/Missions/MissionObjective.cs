@@ -390,14 +390,16 @@ namespace ShadowProtocol.Missions
 
         private void DrawCombatStatus(float width, float height)
         {
-            Rect status = new Rect(width - 250f, 16f, 234f, 76f);
+            Rect status = new Rect(width - 250f, 16f, 234f, 104f);
             GUI.Box(status, GUIContent.none, panelStyle);
+            string weaponText = playerWeapon != null ? playerWeapon.CurrentWeaponName : "WEAPON  --";
             string healthText = playerHealth != null
                 ? "VITALS  " + playerHealth.CurrentHealth + " / " + playerHealth.MaxHealth : "VITALS  --";
             string ammoText = playerWeapon != null
                 ? "AMMO  " + playerWeapon.Ammunition + " / " + playerWeapon.MagazineSize : "AMMO  --";
-            GUI.Label(new Rect(status.x + 12f, status.y + 9f, status.width - 24f, 27f), healthText, bodyStyle);
-            GUI.Label(new Rect(status.x + 12f, status.y + 39f, status.width - 24f, 27f), ammoText, bodyStyle);
+            GUI.Label(new Rect(status.x + 12f, status.y + 5f, status.width - 24f, 25f), weaponText, smallStyle);
+            GUI.Label(new Rect(status.x + 12f, status.y + 33f, status.width - 24f, 27f), healthText, bodyStyle);
+            GUI.Label(new Rect(status.x + 12f, status.y + 65f, status.width - 24f, 27f), ammoText, bodyStyle);
         }
 
         private void DrawReticle(float width, float height)
