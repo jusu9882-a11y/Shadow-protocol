@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using ShadowProtocol.Combat;
 
@@ -26,6 +27,9 @@ namespace ShadowProtocol.Missions
         private GUIStyle panelStyle;
         private Texture2D panelTexture;
         private Texture2D whiteTexture;
+        private float hitMarkerUntil;
+        private float damageFlashUntil;
+        private int previousHealth;
 
         public bool IsComplete => missionComplete;
         public int RemainingEnemies => remainingEnemies;
@@ -35,6 +39,12 @@ namespace ShadowProtocol.Missions
             if (playerHealth == null) playerHealth = GetComponent<Health>();
             if (playerWeapon == null) playerWeapon = GetComponent<Weapon>();
             gameplayCamera = Camera.main;
+            if (playerWeapon != null) playerWeapon.ShotResolved += HandleShotResolved;
+            if (playerHealth != null)
+            {
+                previousHealth = playerHealth.CurrentHealth;
+                playerHealth.HealthChanged += HandlePlayerHealthChanged;
+            }
         }
 
         private void OnDestroy()
@@ -70,7 +80,7 @@ namespace ShadowProtocol.Missions
             CheckMissionState();
         }
 
-        private void HandleEnemyDied()
+        private void HandleShotResolved(bool hit)\n        {\n            if (hit) hitMarkerUntil = Time.unscaledTime + 0.16f;\n        }\n\n        private void HandlePlayerHealthChanged(int current, int maximum)\n        {\n            if (current < previousHealth) damageFlashUntil = Time.unscaledTime + 0.22f;\n            previousHealth = current;\n        }\n\n        private void HandleEnemyDied()
         {
             remainingEnemies = Mathf.Max(0, remainingEnemies - 1);
             CheckMissionState();
@@ -94,6 +104,8 @@ namespace ShadowProtocol.Missions
             DrawEnemyIndicators(logicalWidth, logicalHeight);
             DrawExtractionMarker(logicalWidth, logicalHeight);
             DrawCombatStatus(logicalWidth, logicalHeight);
+            DrawReticle(logicalWidth, logicalHeight);
+            DrawDamageFeedback(logicalWidth, logicalHeight);
 
             GUI.matrix = previousMatrix;
         }
@@ -175,7 +187,7 @@ namespace ShadowProtocol.Missions
             GUI.Label(new Rect(status.x + 12f, status.y + 39f, status.width - 24f, 27f), ammoText, bodyStyle);
         }
 
-        private void DrawSolidRect(Rect rect, Color color)
+        private void DrawReticle(float width, float height)\n        {\n            float centerX = width * 0.5f;\n            float centerY = height * 0.5f;\n            float gap = playerWeapon != null && playerWeapon.IsAiming ? 3f : 7f;\n            float length = playerWeapon != null && playerWeapon.IsAiming ? 11f : 8f;\n            Color previous = GUI.color;\n            GUI.color = new Color(1f, 1f, 1f, 0.88f);\n            DrawSolidRect(new Rect(centerX - 1f, centerY - gap - length, 2f, length), GUI.color);\n            DrawSolidRect(new Rect(centerX - 1f, centerY + gap, 2f, length), GUI.color);\n            DrawSolidRect(new Rect(centerX - gap - length, centerY - 1f, length, 2f), GUI.color);\n            DrawSolidRect(new Rect(centerX + gap, centerY - 1f, length, 2f), GUI.color);\n            if (Time.unscaledTime < hitMarkerUntil)\n            {\n                GUI.color = new Color(1f, 0.78f, 0.28f, 1f);\n                float d = 8f;\n                DrawSolidRect(new Rect(centerX - d, centerY - d, 2f, 6f), GUI.color);\n                DrawSolidRect(new Rect(centerX + d - 2f, centerY - d, 2f, 6f), GUI.color);\n                DrawSolidRect(new Rect(centerX - d, centerY + d - 6f, 2f, 6f), GUI.color);\n                DrawSolidRect(new Rect(centerX + d - 2f, centerY + d - 6f, 2f, 6f), GUI.color);\n            }\n            GUI.color = previous;\n        }\n\n        private void DrawDamageFeedback(float width, float height)\n        {\n            if (Time.unscaledTime >= damageFlashUntil) return;\n            float alpha = Mathf.Clamp01((damageFlashUntil - Time.unscaledTime) / 0.22f) * 0.38f;\n            Color previous = GUI.color;\n            GUI.color = new Color(0.9f, 0.04f, 0.025f, alpha);\n            GUI.DrawTexture(new Rect(0f, 0f, width, 5f), whiteTexture);\n            GUI.DrawTexture(new Rect(0f, height - 5f, width, 5f), whiteTexture);\n            GUI.DrawTexture(new Rect(0f, 0f, 5f, height), whiteTexture);\n            GUI.DrawTexture(new Rect(width - 5f, 0f, 5f, height), whiteTexture);\n            GUI.color = previous;\n        }\n\n        private void DrawSolidRect(Rect rect, Color color)
         {
             Color previous = GUI.color;
             GUI.color = color;
