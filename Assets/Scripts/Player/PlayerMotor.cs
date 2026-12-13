@@ -90,7 +90,8 @@ namespace ShadowProtocol.Player
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
             }
 
-            bool sprinting = !IsCrouching && !aiming && Input.GetKey(KeyCode.LeftShift) && input.y > 0.1f;
+            bool sprinting = !IsCrouching && !aiming &&
+                (Input.GetKey(KeyCode.LeftShift) || TouchControls.SprintHeld) && input.y > 0.1f;
             float speed = IsInCover ? coverStrafeSpeed : IsCrouching ? crouchSpeed : sprinting ? sprintSpeed : moveSpeed;
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * Time.deltaTime;
