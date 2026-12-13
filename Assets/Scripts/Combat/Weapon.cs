@@ -96,6 +96,16 @@ namespace ShadowProtocol.Combat
             IsAiming = false;
         }
 
+        public void ResetWeapon()
+        {
+            ammunition = magazineSize;
+            nextShotTime = 0f;
+            reloadFinishTime = 0f;
+            IsReloading = false;
+            IsAiming = false;
+            TouchCombatInput.Reset();
+        }
+
         public void SetAimCamera(Camera value) => aimCamera = value;
     }
 }
