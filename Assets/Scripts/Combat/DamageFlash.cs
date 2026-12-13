@@ -8,6 +8,7 @@ namespace ShadowProtocol.Combat
     {
         [SerializeField, Min(0.01f)] private float flashDuration = 0.09f;
         private Renderer[] renderers;
+        private Color[] originalColors;
         private MaterialPropertyBlock block;
         private Health health;
         private Coroutine flashRoutine;
@@ -17,6 +18,15 @@ namespace ShadowProtocol.Combat
         private void Awake()
         {
             renderers = GetComponentsInChildren<Renderer>();
+            originalColors = new Color[renderers.Length];
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Material material = renderers[i].sharedMaterial;
+                originalColors[i] = material != null && material.HasProperty(BaseColor)
+                    ? material.GetColor(BaseColor)
+                    : material != null && material.HasProperty(ColorId)
+                        ? material.GetColor(ColorId) : Color.white;
+            }
             block = new MaterialPropertyBlock();
             health = GetComponent<Health>();
             health.HealthChanged += OnHealthChanged;
@@ -35,20 +45,22 @@ namespace ShadowProtocol.Combat
 
         private IEnumerator Flash()
         {
-            SetFlash(Color.white);
+            SetFlash(Color.white, true);
             yield return new WaitForSeconds(flashDuration);
-            SetFlash(Color.clear);
+            SetFlash(Color.white, false);
             flashRoutine = null;
         }
 
-        private void SetFlash(Color color)
+        private void SetFlash(Color color, bool active)
         {
-            foreach (Renderer item in renderers)
+            for (int i = 0; i < renderers.Length; i++)
             {
+                Renderer item = renderers[i];
                 if (item == null) continue;
+                Color value = active ? color : originalColors[i];
                 item.GetPropertyBlock(block);
-                block.SetColor(BaseColor, color);
-                block.SetColor(ColorId, color);
+                block.SetColor(BaseColor, value);
+                block.SetColor(ColorId, value);
                 item.SetPropertyBlock(block);
             }
         }
