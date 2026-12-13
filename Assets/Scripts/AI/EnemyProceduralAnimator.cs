@@ -189,12 +189,14 @@ namespace ShadowProtocol.AI
         private void SetHitFlash(bool active)
         {
             if (bodyRenderers == null || propertyBlock == null) return;
-            foreach (Renderer bodyRenderer in bodyRenderers)
+            for (int i = 0; i < bodyRenderers.Length; i++)
             {
+                Renderer bodyRenderer = bodyRenderers[i];
                 if (bodyRenderer == null) continue;
                 bodyRenderer.GetPropertyBlock(propertyBlock);
-                propertyBlock.SetColor("_BaseColor", active ? new Color(1f, 0.28f, 0.22f) : Color.white);
-                propertyBlock.SetColor("_Color", active ? new Color(1f, 0.28f, 0.22f) : Color.white);
+                Color tint = active ? new Color(1f, 0.28f, 0.22f) : originalBodyColors[i];
+                propertyBlock.SetColor("_BaseColor", tint);
+                propertyBlock.SetColor("_Color", tint);
                 bodyRenderer.SetPropertyBlock(propertyBlock);
             }
         }
