@@ -7,15 +7,21 @@ namespace ShadowProtocol.Player
 {
     public sealed class TouchControls : MonoBehaviour
     {
-        private static Vector2 movement;
-        public static Vector2 Movement => movement;
+        private static bool forwardHeld;
+        private static bool backHeld;
+        private static bool leftHeld;
+        private static bool rightHeld;
+
+        public static Vector2 Movement => Vector2.ClampMagnitude(new Vector2(
+            (rightHeld ? 1f : 0f) - (leftHeld ? 1f : 0f),
+            (forwardHeld ? 1f : 0f) - (backHeld ? 1f : 0f)), 1f);
 
         private void Awake()
         {
+            forwardHeld = backHeld = leftHeld = rightHeld = false;
+
             if (FindObjectOfType<EventSystem>() == null)
-            {
-                GameObject events = new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
-            }
+                new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
 
             Canvas canvas = new GameObject("Touch HUD", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster)).GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -23,12 +29,18 @@ namespace ShadowProtocol.Player
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
 
-            CreateButton(canvas.transform, "FIRE", new Vector2(0.87f, 0.24f), () => TouchCombatInput.SetFire(true), () => TouchCombatInput.SetFire(false));
-            CreateButton(canvas.transform, "RELOAD", new Vector2(0.88f, 0.09f), TouchCombatInput.RequestReload, null);
-            CreateButton(canvas.transform, "FORWARD", new Vector2(0.13f, 0.19f), () => movement = new Vector2(movement.x, 1f), () => movement = Vector2.zero);
-            CreateButton(canvas.transform, "BACK", new Vector2(0.13f, 0.07f), () => movement = new Vector2(movement.x, -1f), () => movement = Vector2.zero);
-            CreateButton(canvas.transform, "LEFT", new Vector2(0.045f, 0.13f), () => movement = new Vector2(-1f, movement.y), () => movement = Vector2.zero);
-            CreateButton(canvas.transform, "RIGHT", new Vector2(0.215f, 0.13f), () => movement = new Vector2(1f, movement.y), () => movement = Vector2.zero);
+            CreateButton(canvas.transform, "FIRE", new Vector2(0.87f, 0.24f),
+                () => TouchCombatInput.SetFire(true), () => TouchCombatInput.SetFire(false));
+            CreateButton(canvas.transform, "RELOAD", new Vector2(0.88f, 0.09f),
+                TouchCombatInput.RequestReload, null);
+            CreateButton(canvas.transform, "FORWARD", new Vector2(0.13f, 0.19f),
+                () => forwardHeld = true, () => forwardHeld = false);
+            CreateButton(canvas.transform, "BACK", new Vector2(0.13f, 0.07f),
+                () => backHeld = true, () => backHeld = false);
+            CreateButton(canvas.transform, "LEFT", new Vector2(0.045f, 0.13f),
+                () => leftHeld = true, () => leftHeld = false);
+            CreateButton(canvas.transform, "RIGHT", new Vector2(0.215f, 0.13f),
+                () => rightHeld = true, () => rightHeld = false);
         }
 
         private static void CreateButton(Transform parent, string label, Vector2 anchor, System.Action down, System.Action up)
@@ -38,12 +50,9 @@ namespace ShadowProtocol.Player
             RectTransform rect = go.GetComponent<RectTransform>();
             rect.anchorMin = rect.anchorMax = anchor;
             rect.sizeDelta = new Vector2(150f, 100f);
-            Image image = go.GetComponent<Image>();
-            image.color = new Color(0.08f, 0.1f, 0.13f, 0.68f);
-            Button button = go.GetComponent<Button>();
-            button.transition = Selectable.Transition.None;
-            HoldButton hold = go.GetComponent<HoldButton>();
-            hold.Configure(down, up);
+            go.GetComponent<Image>().color = new Color(0.08f, 0.1f, 0.13f, 0.68f);
+            go.GetComponent<Button>().transition = Selectable.Transition.None;
+            go.GetComponent<HoldButton>().Configure(down, up);
 
             GameObject textObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
             textObject.transform.SetParent(go.transform, false);
@@ -54,9 +63,10 @@ namespace ShadowProtocol.Player
             Text text = textObject.GetComponent<Text>();
             text.text = label;
             text.alignment = TextAnchor.MiddleCenter;
-            text.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             text.fontSize = 25;
             text.color = Color.white;
+            text.raycastTarget = false;
         }
     }
 
