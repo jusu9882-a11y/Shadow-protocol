@@ -40,7 +40,7 @@ namespace ShadowProtocol.Combat
                 IsReloading = false;
             }
 
-            IsAiming = !IsReloading && (Input.GetMouseButton(1) || TouchCombatInput.FireHeld);
+            IsAiming = !IsReloading && (Input.GetMouseButton(1) || TouchCombatInput.AimHeld);
 
             if (!IsReloading && (Input.GetMouseButton(0) || TouchCombatInput.FireHeld))
                 TryFire();
