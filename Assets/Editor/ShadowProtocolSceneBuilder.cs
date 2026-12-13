@@ -77,6 +77,7 @@ namespace ShadowProtocol.Editor
             Health enemyHealth = enemy.AddComponent<Health>();
             enemy.AddComponent<DamageFlash>();
             EnemyChaser ai = enemy.AddComponent<EnemyChaser>();
+            enemy.AddComponent<EnemyProceduralAnimator>();
             ai.SetTarget(player.transform);
             GameObject patrolA = new GameObject("Scout Patrol Point A");
             patrolA.transform.position = new Vector3(3f, 1f, 12f);
