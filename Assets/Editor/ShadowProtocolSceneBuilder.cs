@@ -46,6 +46,7 @@ namespace ShadowProtocol.Editor
             playerController.radius = 0.38f;
             playerController.center = Vector3.zero;
             player.AddComponent<PlayerMotor>();
+            player.AddComponent<PlayerProceduralAnimator>();
             Health playerHealth = player.AddComponent<Health>();
             Weapon playerWeapon = player.AddComponent<Weapon>();
             player.AddComponent<WeaponFeedback>();
