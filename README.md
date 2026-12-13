@@ -4,36 +4,34 @@ A third-person, Android-first tactical action game.
 
 ## Technology
 
-- Unity 6 project
-- Universal Render Pipeline (URP) target
+- Unity 6.0 (6000.0.23f1)
+- Universal Render Pipeline (URP)
 - C# gameplay code compiled for Android with IL2CPP
-- ARM64 Android builds
+- ARM64 Android target
 - C++ Android native plugins only when profiling proves a native implementation is needed
 
-## Project status
+## Create the first playable test scene
 
-This repository is being initialized. The first milestone is a playable third-person Android vertical slice, not a finished game.
+1. Install Unity **6000.0.23f1** with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
+2. Clone this repository and open it in Unity Hub.
+3. Wait for Unity to import scripts and resolve packages.
+4. In the Unity menu choose **SHADOW PROTOCOL → Build Broken Arrow Prototype Scene**.
+5. Open `Assets/Scenes/BrokenArrow_Prototype.unity` if it is not already open.
+6. Press Play to test the greybox prototype.
 
-### Initial target
+The scene builder creates a test ground, cover, player, follow camera, one enemy, combat components and a touch HUD. It is a functional greybox foundation, not final art or a complete mission.
 
-- Android first
-- Third-person camera
-- Touch controls and optional keyboard/mouse controls for editor testing
-- Scalable quality settings for lower-end Android devices
-- Profile CPU, GPU, memory, thermal behaviour and frame pacing on real devices
+## Prototype controls
 
-## Open in Unity
+- Desktop editor: WASD / arrow keys to move, left mouse button to fire, R to reload.
+- Android: on-screen directional buttons, FIRE and RELOAD.
+- The enemy pursues the player and attacks at close range.
 
-1. Install a Unity 6 editor with Android Build Support, Android SDK & NDK Tools, and OpenJDK.
-2. Clone this repository.
-3. Open the repository folder from Unity Hub.
-4. Allow Unity to resolve packages and import assets.
+## Android build target
 
-## Build target
+Android ARM64 with IL2CPP. Use the Android Build Support modules installed with the selected Unity editor. Set quality and rendering options after profiling on actual target devices.
 
-Android, ARM64 (IL2CPP). Build settings and minimum Android API level will be finalized against the actual target-device test matrix.
-
-## Game direction
+## Campaign direction
 
 The campaign follows Francis Jusu through the Kambara conspiracy and the Shadow Protocol command network. Planned missions:
 
@@ -43,4 +41,8 @@ The campaign follows Francis Jusu through the Kambara conspiracy and the Shadow 
 4. No Way Back
 5. Shadow Protocol
 
-Three story endings are planned. Story content and mission implementation will be added incrementally and tested in playable builds.
+Three story endings are planned. Mission content will be implemented incrementally and verified in playable builds.
+
+## Current verification status
+
+Repository files are committed, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. Do not treat the prototype as release-ready.
