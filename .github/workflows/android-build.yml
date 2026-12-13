@@ -1,0 +1,45 @@
+name: SHADOW PROTOCOL Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "Assets/**"
+      - "Packages/**"
+      - "ProjectSettings/**"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  android-apk:
+    name: Build Broken Arrow Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Build with Unity
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          projectPath: .
+          unityVersion: 6000.0.23f1
+          targetPlatform: Android
+          buildName: ShadowProtocol-BrokenArrow
+          buildPath: build/Android
+          androidAppBundle: false
+          customParameters: -executeMethod ShadowProtocol.Editor.AndroidBuild.Build
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShadowProtocol-BrokenArrow-Android-APK
+          path: build/Android/*.apk
+          if-no-files-found: error
+          retention-days: 14
