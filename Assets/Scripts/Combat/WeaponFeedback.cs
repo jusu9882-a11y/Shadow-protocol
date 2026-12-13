@@ -87,8 +87,8 @@ namespace ShadowProtocol.Combat
                 impactParticles.Clear(true);
                 ParticleSystem.EmitParams emit = new ParticleSystem.EmitParams
                 {
-                    position = Vector3.zero,
-                    applyShapeToPosition = true,
+                    position = impactParticles.transform.position,
+                    applyShapeToPosition = false,
                     startColor = new Color(1f, 0.68f, 0.28f, 1f),
                     startLifetime = impactLifetime,
                     startSize = 0.045f
