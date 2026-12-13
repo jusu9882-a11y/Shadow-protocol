@@ -23,6 +23,15 @@ jobs:
         with:
           lfs: true
 
+      - name: Verify Unity license secret
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -z "$UNITY_LICENSE" ]; then
+            echo "::error::Missing UNITY_LICENSE repository secret. Add a valid Unity .ulf license file in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
       - name: Build with Unity
         uses: game-ci/unity-builder@v4
         env:
@@ -32,14 +41,14 @@ jobs:
           unityVersion: 6000.0.23f1
           targetPlatform: Android
           buildName: ShadowProtocol-BrokenArrow
-          buildPath: build/Android
-          androidAppBundle: false
-          customParameters: -executeMethod ShadowProtocol.Editor.AndroidBuild.Build
+          buildsPath: Build
+          androidExportType: androidPackage
+          buildMethod: ShadowProtocol.Editor.AndroidBuild.Build
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ShadowProtocol-BrokenArrow-Android-APK
-          path: build/Android/*.apk
+          path: Build/Android/*.apk
           if-no-files-found: error
           retention-days: 14
