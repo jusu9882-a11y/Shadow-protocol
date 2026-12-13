@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace ShadowProtocol.Combat
@@ -16,6 +17,8 @@ namespace ShadowProtocol.Combat
         private float nextShotTime;
         private float reloadFinishTime;
         private int ammunition;
+
+        public event Action<bool> ShotResolved;
 
         public bool IsAiming { get; private set; }
         public bool IsReloading { get; private set; }
@@ -68,6 +71,7 @@ namespace ShadowProtocol.Combat
             }
 
             if (feedback != null) feedback.PlayShot(ray.origin, end, didHit);
+            ShotResolved?.Invoke(didHit);
             if (ammunition == 0) Reload();
         }
 
