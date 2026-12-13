@@ -1,5 +1,6 @@
 using UnityEngine;
 using ShadowProtocol.Player;
+using ShadowProtocol.Combat;
 
 namespace ShadowProtocol.Missions
 {
@@ -7,6 +8,7 @@ namespace ShadowProtocol.Missions
     public sealed class MissionBriefing : MonoBehaviour
     {
         private PlayerMotor motor;
+        private Weapon weapon;
         private bool briefingOpen = true;
         private GUIStyle titleStyle;
         private GUIStyle bodyStyle;
@@ -15,7 +17,9 @@ namespace ShadowProtocol.Missions
         private void Awake()
         {
             motor = GetComponent<PlayerMotor>();
+            weapon = GetComponent<Weapon>();
             motor.enabled = false;
+            if (weapon != null) weapon.enabled = false;
             Time.timeScale = 0f;
         }
 
@@ -48,6 +52,7 @@ namespace ShadowProtocol.Missions
             {
                 briefingOpen = false;
                 motor.enabled = true;
+                if (weapon != null) weapon.enabled = true;
                 Time.timeScale = 1f;
             }
             GUILayout.EndArea();
