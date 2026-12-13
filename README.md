@@ -27,7 +27,7 @@ This is a functional greybox foundation, not final art or a complete mission. Th
 
 - Desktop editor: WASD / arrow keys to move, left mouse button to fire, R to reload.
 - Android: on-screen directional buttons, FIRE and RELOAD.
-- The Dominion Force scout follows a patrol route, detects the player within its awareness range, fires ranged attacks when it has line of sight, and uses a stronger close-range attack. If Francis is eliminated, a defeat screen pauses the mission and offers a restart.
+- The Dominion Force scout uses a lightweight procedural visual rig with walk cycles, aiming posture, firing recoil and a death pose. It follows a patrol route, detects the player within its awareness range, checks line of sight while ignoring its own colliders, fires ranged attacks and uses a stronger close-range attack. This is procedural prototype animation, not a retargeted motion-capture or imported humanoid animation system. If Francis is eliminated, a defeat screen pauses the mission and offers a restart.
 - Eliminate the scout before entering the extraction zone. The prototype weapon uses a hitscan ray; tracer and impact visuals are feedback, not simulated ballistic projectiles.
 
 ## Android build target
@@ -48,4 +48,4 @@ Three story endings are planned. Mission content will be implemented incremental
 
 ## Current verification status
 
-Repository files are committed. The weapon tracer/audio/impact and enemy damage flash are implemented in code, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. The generated shot sound is a temporary procedural effect, not final recorded audio. Do not treat the prototype as release-ready.
+Repository files are committed. The weapon tracer/audio/impact, enemy damage flash and procedural scout animation are implemented in code, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. The generated shot sound is a temporary procedural effect, not final recorded audio. Do not treat the prototype as release-ready.
