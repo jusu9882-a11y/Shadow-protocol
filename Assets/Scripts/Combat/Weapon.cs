@@ -9,15 +9,21 @@ namespace ShadowProtocol.Combat
         [SerializeField, Min(1f)] private float range = 80f;
         [SerializeField, Min(0.05f)] private float roundsPerSecond = 5f;
         [SerializeField, Min(1)] private int magazineSize = 12;
+        [SerializeField, Min(0.1f)] private float reloadDuration = 1.65f;
         [SerializeField] private LayerMask hitMask = Physics.DefaultRaycastLayers;
 
         private WeaponFeedback feedback;
-        public bool IsAiming { get; private set; }
         private float nextShotTime;
+        private float reloadFinishTime;
         private int ammunition;
 
+        public bool IsAiming { get; private set; }
+        public bool IsReloading { get; private set; }
         public int Ammunition => ammunition;
         public int MagazineSize => magazineSize;
+        public float ReloadProgress => IsReloading
+            ? 1f - Mathf.Clamp01((reloadFinishTime - Time.time) / reloadDuration)
+            : 0f;
 
         private void Awake()
         {
@@ -28,16 +34,24 @@ namespace ShadowProtocol.Combat
 
         private void Update()
         {
-            IsAiming = Input.GetMouseButton(1) || TouchCombatInput.FireHeld;
-            if (Input.GetMouseButton(0) || TouchCombatInput.FireHeld)
+            if (IsReloading && Time.time >= reloadFinishTime)
+            {
+                ammunition = magazineSize;
+                IsReloading = false;
+            }
+
+            IsAiming = !IsReloading && (Input.GetMouseButton(1) || TouchCombatInput.FireHeld);
+
+            if (!IsReloading && (Input.GetMouseButton(0) || TouchCombatInput.FireHeld))
                 TryFire();
+
             if (Input.GetKeyDown(KeyCode.R) || TouchCombatInput.ReloadPressed)
                 Reload();
         }
 
         public void TryFire()
         {
-            if (Time.time < nextShotTime || ammunition <= 0 || aimCamera == null)
+            if (IsReloading || Time.time < nextShotTime || ammunition <= 0 || aimCamera == null)
                 return;
 
             nextShotTime = Time.time + 1f / roundsPerSecond;
@@ -52,13 +66,26 @@ namespace ShadowProtocol.Combat
                 if (health != null && health.transform != transform && !health.transform.IsChildOf(transform))
                     health.ApplyDamage(damage);
             }
+
             if (feedback != null) feedback.PlayShot(ray.origin, end, didHit);
+            if (ammunition == 0) Reload();
         }
 
         public void Reload()
         {
-            ammunition = magazineSize;
             TouchCombatInput.ConsumeReload();
+            if (IsReloading || ammunition >= magazineSize)
+                return;
+
+            IsAiming = false;
+            IsReloading = true;
+            reloadFinishTime = Time.time + reloadDuration;
+        }
+
+        private void OnDisable()
+        {
+            IsReloading = false;
+            IsAiming = false;
         }
 
         public void SetAimCamera(Camera value) => aimCamera = value;
