@@ -1,4 +1,5 @@
 using UnityEngine;
+using ShadowProtocol.Combat;
 
 namespace ShadowProtocol.Player
 {
@@ -41,7 +42,7 @@ namespace ShadowProtocol.Player
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, targetRotation, rotationSpeed * Time.deltaTime);
             }
 
-            float speed = Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : moveSpeed;
+            float speed = !aiming && Input.GetKey(KeyCode.LeftShift) ? sprintSpeed : moveSpeed;
             if (controller.isGrounded && verticalVelocity < 0f) verticalVelocity = -2f;
             verticalVelocity += gravity * Time.deltaTime;
             Vector3 velocity = move * speed;
