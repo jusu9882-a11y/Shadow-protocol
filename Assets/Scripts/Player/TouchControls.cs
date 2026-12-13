@@ -18,7 +18,7 @@ namespace ShadowProtocol.Player
 
         private void Awake()
         {
-            forwardHeld = backHeld = leftHeld = rightHeld = false;
+            ResetMovement();
 
             if (FindObjectOfType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
@@ -41,6 +41,17 @@ namespace ShadowProtocol.Player
                 () => leftHeld = true, () => leftHeld = false);
             CreateButton(canvas.transform, "RIGHT", new Vector2(0.215f, 0.13f),
                 () => rightHeld = true, () => rightHeld = false);
+        }
+
+        private void OnDisable()
+        {
+            ResetMovement();
+            TouchCombatInput.Reset();
+        }
+
+        private static void ResetMovement()
+        {
+            forwardHeld = backHeld = leftHeld = rightHeld = false;
         }
 
         private static void CreateButton(Transform parent, string label, Vector2 anchor, System.Action down, System.Action up)
