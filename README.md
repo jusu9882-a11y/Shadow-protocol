@@ -19,9 +19,9 @@ A third-person, Android-first tactical action game.
 5. Open `Assets/Scenes/BrokenArrow_Prototype.unity` if it is not already open.
 6. Press Play to test the greybox prototype.
 
-The scene builder creates a test ground, concrete cover, player, follow camera, enemy, combat components, extraction zone and touch HUD. Player shots have a short tracer, generated prototype gunshot audio and a visible impact marker; the scout briefly flashes when damaged. The first mission objective is to eliminate the Dominion Force scout and then reach the green extraction zone. A mission HUD displays objective progress, health and ammunition.
+The scene builder creates a test ground, concrete cover, ruined wall sections, road barricades, scattered rubble, player, follow camera, enemy, combat components, extraction zone and touch HUD. It saves generated materials as reusable assets so scene references persist after the editor saves. Player shots have a short tracer, generated prototype gunshot audio and a visible impact marker; the scout briefly flashes when damaged. The first mission objective is to eliminate the Dominion Force scout and then reach the green extraction zone. A mission HUD displays objective progress, health and ammunition.
 
-This is a functional greybox foundation, not final art or a complete mission.
+This is a functional greybox foundation, not final art or a complete mission. The environment geometry is deliberately lightweight primitives and should be replaced with optimized production assets later.
 
 ## Prototype controls
 
