@@ -161,6 +161,7 @@ namespace ShadowProtocol.Combat
             IsReloading = false;
             IsAiming = false;
             reloadFinishTime = 0f;
+            TouchCombatInput.Reset();
             if (cancelledReload) ReloadStateChanged?.Invoke(false);
         }
 
