@@ -40,6 +40,7 @@ namespace ShadowProtocol.Editor
             player.AddComponent<Health>();
             player.AddComponent<Weapon>();
             player.AddComponent<TouchControls>();
+            player.AddComponent<ShadowProtocol.MobilePerformanceSettings>();
 
             GameObject cameraObject = new GameObject("Third Person Camera");
             cameraObject.tag = "MainCamera";
