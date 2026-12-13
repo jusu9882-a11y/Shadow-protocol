@@ -71,13 +71,16 @@ namespace ShadowProtocol.Combat
 
             Ray ray = aimCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             float spread = IsAiming ? aimSpreadDegrees : hipSpreadDegrees;
+            ShadowProtocol.Player.PlayerMotor playerMotor = GetComponent<ShadowProtocol.Player.PlayerMotor>();
+            bool firingFromCover = playerMotor != null && playerMotor.IsInCover;
+            if (firingFromCover) spread *= 0.72f;
             CharacterController movement = GetComponent<CharacterController>();
             if (movement != null)
             {
                 Vector3 horizontalVelocity = movement.velocity;
                 horizontalVelocity.y = 0f;
                 if (horizontalVelocity.sqrMagnitude > 0.25f)
-                    spread += movementSpreadDegrees;
+                    spread += firingFromCover ? movementSpreadDegrees * 0.35f : movementSpreadDegrees;
             }
             Vector2 cone = UnityEngine.Random.insideUnitCircle
                 * Mathf.Tan(spread * Mathf.Deg2Rad);
