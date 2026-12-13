@@ -19,7 +19,7 @@ A third-person, Android-first tactical action game.
 5. Open `Assets/Scenes/BrokenArrow_Prototype.unity` if it is not already open.
 6. Press Play to test the greybox prototype.
 
-The scene builder creates a test ground, concrete cover, ruined wall sections, road barricades, scattered rubble, player, follow camera, enemy, combat components, extraction zone and touch HUD. It saves generated materials as reusable assets so scene references persist after the editor saves. Player shots have a short tracer, generated prototype gunshot audio and a visible impact marker; the scout briefly flashes when damaged. The first mission objective is to eliminate the Dominion Force scout and then reach the green extraction zone. A mission HUD displays objective progress, health and ammunition.
+The scene builder creates a test ground, concrete cover, ruined wall sections, road barricades, scattered rubble, player, follow camera, enemy, combat components, extraction zone and touch HUD. Francis has a lightweight procedural tactical character rig with a carbine model and walk/aim poses; this is a greybox visual, not a final character asset or motion-capture animation. It saves generated materials as reusable assets so scene references persist after the editor saves. Player shots have a short tracer, generated prototype gunshot audio, a brief muzzle flash and a visible impact marker; the scout briefly flashes when damaged. The first mission objective is to eliminate the Dominion Force scout and then reach the green extraction zone. A mission HUD displays objective progress, health and ammunition.
 
 This is a functional greybox foundation, not final art or a complete mission. The environment geometry is deliberately lightweight primitives and should be replaced with optimized production assets later.
 
@@ -48,4 +48,4 @@ Three story endings are planned. Mission content will be implemented incremental
 
 ## Current verification status
 
-Repository files are committed. The weapon tracer/audio/impact, enemy damage flash and procedural scout animation are implemented in code, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. The generated shot sound is a temporary procedural effect, not final recorded audio. Do not treat the prototype as release-ready.
+Repository files are committed. The weapon tracer/audio/muzzle flash/impact, enemy damage flash, procedural scout animation and player visual rig are implemented in code, but Unity editor compilation, scene generation, APK build, and physical-device performance tests have not yet been run. The generated shot sound is a temporary procedural effect, not final recorded audio. Do not treat the prototype as release-ready.
