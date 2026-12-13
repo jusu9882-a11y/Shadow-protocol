@@ -39,6 +39,7 @@ namespace ShadowProtocol
         {
             if (isDead) return;
             isDead = true;
+            TouchControls.ResetAllInput();
             if (playerMotor != null) playerMotor.enabled = false;
             if (weapon != null) weapon.enabled = false;
             Time.timeScale = 0f;
@@ -82,6 +83,7 @@ namespace ShadowProtocol
                 return;
 
             Time.timeScale = 1f;
+            TouchControls.ResetAllInput();
             if (characterController != null) characterController.enabled = false;
             transform.SetPositionAndRotation(position, rotation);
             health.ResetHealth();
