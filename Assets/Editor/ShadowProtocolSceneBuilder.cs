@@ -105,6 +105,7 @@ namespace ShadowProtocol.Editor
             lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
 
             RenderSettings.ambientLight = new Color(0.48f, 0.5f, 0.52f);
+            AssetDatabase.SaveAssets();
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[]
             {
@@ -170,10 +171,18 @@ namespace ShadowProtocol.Editor
 
         private static Material CreateMaterial(Color color)
         {
+            EnsureFolder("Assets/Materials");
+            string assetPath = "Assets/Materials/SP_" + ColorUtility.ToHtmlStringRGB(color) + ".mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (existing != null) return existing;
+
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
+            if (shader == null) throw new System.InvalidOperationException("No supported Unity material shader was found.");
+
             Material material = new Material(shader);
             material.color = color;
+            AssetDatabase.CreateAsset(material, assetPath);
             return material;
         }
 
