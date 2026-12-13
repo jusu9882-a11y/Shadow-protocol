@@ -67,6 +67,7 @@ namespace ShadowProtocol.AI
         public bool IsAiming { get; private set; }
         public bool IsAttacking { get; private set; }
         public event Action<Vector3> RangedAttackFired;
+        public event Action<float> RangedShotTelegraphed;
 
         private void Awake()
         {
@@ -428,6 +429,7 @@ namespace ShadowProtocol.AI
                 pendingRangedDamage = damage;
                 rangedShotPending = true;
                 rangedShotResolveTime = Time.time + rangedAimWindup;
+                RangedShotTelegraphed?.Invoke(rangedAimWindup);
                 attackAnimationUntil = rangedShotResolveTime + 0.12f;
                 IsAttacking = true;
                 return;
